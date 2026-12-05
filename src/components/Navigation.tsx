@@ -46,11 +46,6 @@ const SECTION_LABELS: Record<string, string> = {
   contact: "Contact",
 };
 
-const PILL_PATHS = [
-  { tone: "red", label: "RED PILL", action: "Explore projects", section: "projects" },
-  { tone: "blue", label: "BLUE PILL", action: "Meet the developer", section: "about" },
-] as const;
-
 type ScrollMetrics = {
   isScrolled: boolean;
   isReading: boolean;
@@ -66,40 +61,6 @@ const INITIAL_METRICS: ScrollMetrics = {
 };
 
 const countWords = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
-
-const PillNavigation = ({
-  onNavigate,
-  compact = false,
-  interactive = true,
-  className = "",
-}: {
-  onNavigate: (section: string) => void;
-  compact?: boolean;
-  interactive?: boolean;
-  className?: string;
-}) => (
-  <div className={`nav-pill-paths ${compact ? "nav-pill-paths-compact" : ""} ${className}`} aria-label="Choose a path">
-    {PILL_PATHS.map((path) => (
-      <button
-        key={path.tone}
-        type="button"
-        tabIndex={interactive ? 0 : -1}
-        onClick={() => onNavigate(path.section)}
-        className={`nav-pill-path nav-pill-path-${path.tone} ${compact ? "nav-pill-path-compact" : ""}`}
-        aria-label={`${path.label}: ${path.action}`}
-        title={`${path.label} · ${path.action}`}
-      >
-        <span className="nav-capsule" aria-hidden="true"><span /></span>
-        {!compact && (
-          <span className="nav-pill-copy">
-            <span className="nav-pill-label">{path.label}</span>
-            <span className="nav-pill-action">{path.action}</span>
-          </span>
-        )}
-      </button>
-    ))}
-  </div>
-);
 
 const Navigation = () => {
   const location = useLocation();
@@ -497,8 +458,6 @@ const Navigation = () => {
                 <BookOpen className="h-3 w-3 text-primary" aria-hidden="true" />
                 {metrics.minutesRemaining === 0 ? "100%" : `${metrics.minutesRemaining}m · ${progressPercent}%`}
               </span>
-              <PillNavigation onNavigate={scrollToSection} compact className="hidden 2xl:flex" />
-              <span className="hidden h-6 w-px bg-border/70 2xl:block" aria-hidden="true" />
               <ThemeSwitcher />
             </div>
             <div className="flex items-center gap-2 lg:hidden">
@@ -581,9 +540,7 @@ const Navigation = () => {
           </button>
         </div>
 
-        <PillNavigation onNavigate={scrollToSection} interactive={isOpen} className="px-3.5 pt-3 sm:px-4" />
-
-        <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto overscroll-contain p-3.5 pt-2.5 sm:p-4 sm:pt-2.5">
+        <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto overscroll-contain p-3.5 sm:p-4">
           {navItems.map((item, index) => {
             const Icon = item.icon;
             const active = isActive(item.id);
