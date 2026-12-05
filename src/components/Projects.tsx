@@ -1,135 +1,213 @@
-import { ExternalLink, Github, Smartphone, Database, Eye, Gamepad2, Headset, ArrowRight } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, ExternalLink, Github, Info } from "lucide-react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
 import GameProjectVideo from "@/components/GameProjectVideo";
 import ExcelProGallery from "@/components/ExcelProGallery";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { PORTFOLIO_PROJECTS, type PortfolioProject } from "@/data/projects";
 
 const Projects = () => {
-const projects = [
-{
-title: "Forex Transaction API Integration",
-description: "Developed MuleSoft APIs enabling online forex transactions for mobile apps. Enhanced client systems with seamless API communication.",
-icon: Database,
-technologies: ["MuleSoft", "API Design", "Integration"],
-category: "Backend"
-},
-{
-title: "ExcelPro Android Application",
-description: "OCR-powered app for converting Excel data to student-specific formats. Integrated Firebase for backend support.",
-icon: Smartphone,
-technologies: ["Android", "OCR", "Firebase", "Java"],
-category: "Mobile"
-},
-{
-title: "Angel Eyes – AR Road Safety App",
-description: "Created during a hackathon using Unity and Spark AR. Provides immersive AR experiences for road safety education.",
-icon: Eye,
-technologies: ["Unity", "Spark AR", "C#", "AR"],
-category: "AR/VR"
-},
-{
-title: "Indian Roads – Android Game",
-description: "Designed an engaging mobile game using Unity with intuitive controls and user-friendly UI.",
-icon: Gamepad2,
-technologies: ["Unity", "C#", "Game Design", "Android"],
-category: "Gaming"
-},
-{
-title: "BOYS — Game Project",
-description: "A standalone game project showcased through its playable video clip.",
-icon: Gamepad2,
-technologies: [],
-category: "Gaming"
-},
-{
-title: "Oculus VR Projects",
-description: "Contributed to immersive VR apps built in Unity, pushing the boundaries of user interaction.",
-icon: Headset,
-technologies: ["Unity", "Oculus SDK", "VR", "C#"],
-category: "AR/VR"
-}
-];
+  const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null);
 
-return (
-<section id="projects" className="section-container px-4 sm:px-6 lg:px-8">
-<div className="max-w-7xl mx-auto">
-{/* Section Header */}
-<div className="text-center mb-12 sm:mb-16">
-<h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-6">
-<MobileTypingReveal>Featured <span className="text-primary">Projects</span></MobileTypingReveal>
-</h2>
+  return (
+    <section id="projects" className="section-container px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto">
+        {/* Section Header */}
+        <div className="text-center mb-12 sm:mb-16">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-6">
+            <MobileTypingReveal>
+              Featured <span className="text-primary">Projects</span>
+            </MobileTypingReveal>
+          </h2>
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto glass-bg inline-block">
             <MobileTypingReveal startDelay={180}>
-              Showcasing innovative solutions across mobile, web, AR/VR, and backend development
+              Showcasing innovative solutions across AI/ML, mobile, web, AR/VR, and backend development
             </MobileTypingReveal>
           </p>
-</div>
- 
-{/* Projects Grid */}
-<div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-{projects.map((project, index) => (
-<div
-key={project.title}
-className="tech-card group h-full flex flex-col"
-style={{animationDelay: `${index * 0.2}s`}}
->
-{/* Project Icon */}
-<div className="flex items-center mb-4">
-<div className="p-3 bg-primary/10 rounded-lg mr-4">
-<project.icon className="h-8 w-8 text-primary" />
-</div>
-<span className="text-sm font-medium text-accent bg-accent/10 px-3 py-1 rounded-full">
-{project.category}
-</span>
-</div>
+        </div>
 
-{/* Project Content */}
-<div className="flex-1">
-<h3 className="text-xl font-bold mb-3 group-hover:text-primary transition-colors">
-{project.title}
-</h3>
-<p className="text-muted-foreground mb-4 leading-relaxed">
-{project.description}
-</p>
-{project.title === "ExcelPro Android Application" && <ExcelProGallery />}
-{project.title === "BOYS — Game Project" && <GameProjectVideo />}
-</div>
+        {/* Projects Grid */}
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+          {PORTFOLIO_PROJECTS.map((project, index) => {
+            const Icon = project.icon;
+            return (
+              <div
+                key={project.id}
+                className="tech-card group h-full flex flex-col"
+                style={{ animationDelay: `${index * 0.2}s` }}
+              >
+                {/* Project Icon */}
+                <div className="flex items-center mb-4">
+                  <div className="p-3 bg-primary/10 rounded-lg mr-4">
+                    <Icon className="h-8 w-8 text-primary" aria-hidden="true" />
+                  </div>
+                  <span className="text-sm font-medium text-accent bg-accent/10 px-3 py-1 rounded-full">
+                    {project.category}
+                  </span>
+                </div>
 
-{/* Technologies */}
-{project.technologies.length > 0 && <div className="mb-6">
-<div className="flex flex-wrap gap-2">
-{project.technologies.map((tech) => (
-<span
-key={tech}
-className="text-xs bg-secondary px-3 py-1 rounded-full text-secondary-foreground"
->
-{tech}
-</span>
-))}
-</div>
-</div>}
+                {/* Project Content */}
+                <div className="flex-1">
+                  <h3 className="text-xl font-bold mb-3 group-hover:text-primary transition-colors">
+                    {project.title}
+                  </h3>
+                  <p className="text-muted-foreground mb-4 leading-relaxed">
+                    {project.description}
+                  </p>
+                  {project.media === "excelpro-gallery" && <ExcelProGallery />}
+                  {project.media === "boys-video" && <GameProjectVideo />}
+                </div>
 
-{/* Project Links */}
-<div className="flex space-x-4 pt-4 border-t border-border">
-<button className="flex items-center text-primary hover:text-primary-glow transition-colors">
-<ExternalLink className="h-4 w-4 mr-2" />
-<span className="text-sm">View Details</span>
-</button>
-<button className="flex items-center text-muted-foreground hover:text-foreground transition-colors">
-<Github className="h-4 w-4 mr-2" />
-<span className="text-sm">Source</span>
-</button>
-</div>
-</div>
-))}
-</div>
+                {/* Technologies */}
+                {project.technologies.length > 0 && (
+                  <div className="mb-6">
+                    <div className="flex flex-wrap gap-2">
+                      {project.technologies.map((tech) => (
+                        <span
+                          key={tech}
+                          className="text-xs bg-secondary px-3 py-1 rounded-full text-secondary-foreground"
+                        >
+                          {tech}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-{/* View More Projects */}
-<div className="text-center mt-12">
+                {/* Project Actions */}
+                <div className="flex flex-wrap items-center gap-4 pt-4 border-t border-border">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProject(project)}
+                    className="inline-flex items-center text-primary hover:text-primary-glow transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                  >
+                    <Info className="h-4 w-4 mr-2" aria-hidden="true" />
+                    <span className="text-sm font-medium">View Details</span>
+                  </button>
 
-</div>
-</div>
-</section>
-);
+                  {project.liveUrl && (
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center text-accent hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                    >
+                      <ExternalLink className="h-4 w-4 mr-2" aria-hidden="true" />
+                      <span className="text-sm font-medium">Live App</span>
+                    </a>
+                  )}
+
+                  {project.sourceUrl && (
+                    <a
+                      href={project.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                    >
+                      <Github className="h-4 w-4 mr-2" aria-hidden="true" />
+                      <span className="text-sm font-medium">Source</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <Dialog open={!!selectedProject} onOpenChange={(open) => { if (!open) setSelectedProject(null); }}>
+        {selectedProject && (
+          <DialogContent className="z-[100000] max-h-[85vh] max-w-2xl overflow-y-auto border-border/70 bg-card/95 backdrop-blur-xl">
+            <DialogHeader>
+              <div className="mb-2 flex items-center gap-3">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <selectedProject.icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="rounded-full bg-accent/15 px-3 py-1 text-xs font-medium text-accent">
+                  {selectedProject.category}
+                </span>
+              </div>
+              <DialogTitle className="text-2xl font-bold text-foreground">
+                {selectedProject.title}
+              </DialogTitle>
+              <DialogDescription className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+                {selectedProject.description}
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-5 pt-2">
+              {selectedProject.highlights.length > 0 && (
+                <div>
+                  <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    Key Highlights
+                  </h4>
+                  <ul className="space-y-2 text-sm leading-relaxed text-muted-foreground">
+                    {selectedProject.highlights.map((highlight) => (
+                      <li key={highlight} className="flex items-start gap-2.5">
+                        <span className="mt-1 text-primary" aria-hidden="true">▸</span>
+                        <span>{highlight}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {selectedProject.technologies.length > 0 && (
+                <div>
+                  <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    Tech Stack
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedProject.technologies.map((tech) => (
+                      <span
+                        key={tech}
+                        className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {(selectedProject.liveUrl || selectedProject.sourceUrl) && (
+                <div className="flex flex-wrap gap-3 border-t border-border pt-4">
+                  {selectedProject.liveUrl && (
+                    <a
+                      href={selectedProject.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-tech inline-flex items-center gap-2 text-sm"
+                    >
+                      Open Live App
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  )}
+                  {selectedProject.sourceUrl && (
+                    <a
+                      href={selectedProject.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                    >
+                      <Github className="h-4 w-4" aria-hidden="true" />
+                      View Source
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        )}
+      </Dialog>
+    </section>
+  );
 };
 
 export default Projects;
