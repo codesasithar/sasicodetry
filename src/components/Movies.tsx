@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
 import { Play, Calendar, ChevronDown, ChevronUp, ExternalLink, Clapperboard, Film, Pin, Heart, Search, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -457,18 +457,17 @@ const Movies = () => {
   };
 
   return (
-    <section id="movies" className="section-padding bg-background px-4 sm:px-6 lg:px-8">
-      <div className="section-container">
-        <div className="max-w-6xl mx-auto">
-          <div className="mb-8 text-center animate-fade-in sm:mb-10">
+    <section id="movies" className="section-container bg-background">
+      <div className="mx-auto w-full max-w-7xl">
+          <div className="mb-10 text-center animate-fade-in sm:mb-14">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/55 px-3 py-1.5 text-xs font-medium text-muted-foreground">
               <Film className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               A personal watchlist
             </div>
-            <h2 className="mb-3 text-2xl font-bold sm:text-3xl md:text-4xl lg:text-5xl">
+            <h2 className="mb-4 text-3xl font-bold sm:mb-5 sm:text-4xl md:text-5xl">
               <MobileTypingReveal>Movies I <span className="text-primary">Love</span></MobileTypingReveal>
             </h2>
-            <p className="mx-auto max-w-2xl text-sm text-muted-foreground sm:text-base">
+            <p className="glass-bg mx-auto mb-0 inline-block max-w-2xl text-base text-muted-foreground sm:text-lg">
               <MobileTypingReveal startDelay={180}>
                 {total} films across {categories.length} genres. Search, save favorites, and find something to watch.
               </MobileTypingReveal>
@@ -504,6 +503,7 @@ const Movies = () => {
                   className="library-note"
                   data-tone={note.tone}
                   data-note-index={index + 1}
+                  style={{ "--note-index": index } as CSSProperties}
                 >
                   <Pin className="library-note-pin" size={18} strokeWidth={1.8} aria-hidden="true" />
                   <p className="library-note-line">“{note.line}”</p>
@@ -649,12 +649,11 @@ const Movies = () => {
                 <span className="text-2xl mr-2">🍿</span>
                 These movies inspire my coding journey
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="mb-0 text-sm text-muted-foreground">
                 From AI consciousness to tech entrepreneurship - each film sparks creativity
               </p>
             </div>
           </div>
-        </div>
       </div>
     </section>
   );

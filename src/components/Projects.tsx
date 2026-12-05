@@ -3,6 +3,7 @@ import { ArrowUpRight, ExternalLink, Github, Info } from "lucide-react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
 import GameProjectVideo from "@/components/GameProjectVideo";
 import ExcelProGallery from "@/components/ExcelProGallery";
+import ScanYouGallery from "@/components/ScanYouGallery";
 import {
   Dialog,
   DialogContent,
@@ -16,16 +17,16 @@ const Projects = () => {
   const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null);
 
   return (
-    <section id="projects" className="section-container px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
+    <section id="projects" className="section-container">
+      <div className="mx-auto w-full max-w-7xl">
         {/* Section Header */}
-        <div className="text-center mb-12 sm:mb-16">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-6">
+        <div className="mb-10 text-center sm:mb-14">
+          <h2 className="mb-4 text-3xl font-bold sm:mb-5 sm:text-4xl md:text-5xl">
             <MobileTypingReveal>
               Featured <span className="text-primary">Projects</span>
             </MobileTypingReveal>
           </h2>
-          <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto glass-bg inline-block">
+          <p className="glass-bg mx-auto mb-0 inline-block max-w-2xl text-base text-muted-foreground sm:text-lg md:text-xl">
             <MobileTypingReveal startDelay={180}>
               Showcasing innovative solutions across AI/ML, mobile, web, AR/VR, and backend development
             </MobileTypingReveal>
@@ -33,7 +34,7 @@ const Projects = () => {
         </div>
 
         {/* Projects Grid */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {PORTFOLIO_PROJECTS.map((project, index) => {
             const Icon = project.icon;
             return (
@@ -60,6 +61,7 @@ const Projects = () => {
                   <p className="text-muted-foreground mb-4 leading-relaxed">
                     {project.description}
                   </p>
+                  {project.media === "scanyou-gallery" && <ScanYouGallery />}
                   {project.media === "excelpro-gallery" && <ExcelProGallery />}
                   {project.media === "boys-video" && <GameProjectVideo />}
                 </div>
@@ -157,6 +159,10 @@ const Projects = () => {
                   </ul>
                 </div>
               )}
+
+              {selectedProject.media === "scanyou-gallery" && <ScanYouGallery compact={false} />}
+              {selectedProject.media === "excelpro-gallery" && <ExcelProGallery />}
+              {selectedProject.media === "boys-video" && <GameProjectVideo />}
 
               {selectedProject.technologies.length > 0 && (
                 <div>

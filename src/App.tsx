@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Suspense, lazy, useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import BootLoader from "./components/BootLoader";
-import LiquidGlassCursor from "./components/LiquidGlassCursor";
+import DiarySketches from "./components/DiarySketches";
+import PencilCursor from "./components/PencilCursor";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 
@@ -26,7 +27,8 @@ const App = () => {
         }}
       />
     )}
-    <LiquidGlassCursor />
+    <DiarySketches />
+    <PencilCursor />
     <TooltipProvider>
       <Toaster />
       <Sonner />

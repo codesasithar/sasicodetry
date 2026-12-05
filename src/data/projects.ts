@@ -32,7 +32,7 @@ export interface PortfolioProject {
   buildsIcon?: LucideIcon;
   liveUrl?: string;
   sourceUrl?: string;
-  media?: "excelpro-gallery" | "boys-video";
+  media?: "scanyou-gallery" | "excelpro-gallery" | "boys-video";
 }
 
 export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
@@ -53,6 +53,7 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     technologies: ["ONNX Runtime Web", "WebAssembly", "Deep Learning", "Firebase", "Android Sync", "JavaScript"],
     icon: ScanLine,
     liveUrl: "https://scanyou-e46ce.web.app",
+    media: "scanyou-gallery",
   },
   {
     id: "forex-api",

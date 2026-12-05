@@ -50,45 +50,45 @@ const Achievements = () => {
   ];
 
   return (
-    <section id="achievements" className="section-container px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto">
+    <section id="achievements" className="section-container">
+      <div className="mx-auto w-full max-w-7xl">
         {/* Section Header */}
-        <div className="text-center mb-12 sm:mb-16">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-6">
+        <div className="mb-10 text-center sm:mb-14">
+          <h2 className="mb-4 text-3xl font-bold sm:mb-5 sm:text-4xl md:text-5xl">
             <MobileTypingReveal>Certifications & <span className="text-primary">Achievements</span></MobileTypingReveal>
           </h2>
-          <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto glass-bg inline-block">
+          <p className="glass-bg mx-auto mb-0 inline-block max-w-2xl text-base text-muted-foreground sm:text-lg md:text-xl">
             <MobileTypingReveal startDelay={180}>
               Recognition of excellence in programming, development, and professional growth
             </MobileTypingReveal>
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-10 sm:gap-12 lg:gap-16">
+        <div className="grid items-start gap-8 sm:gap-10 lg:grid-cols-2 lg:gap-12">
           {/* Certifications */}
           <div>
-            <div className="flex items-center mb-8">
-              <GraduationCap className="h-8 w-8 text-primary mr-3" />
-              <h3 className="text-3xl font-bold">Certifications</h3>
+            <div className="mb-6 flex items-center gap-3">
+              <GraduationCap className="h-7 w-7 shrink-0 text-primary sm:h-8 sm:w-8" />
+              <h3 className="mb-0 text-2xl font-bold sm:text-3xl">Certifications</h3>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-5">
               {certifications.map((cert, index) => (
                 <div 
                   key={cert.title}
                   className="tech-card"
-                  style={{animationDelay: `${index * 0.2}s`}}
+                  style={{animationDelay: `${index * 0.12}s`}}
                 >
-                  <div className="flex items-start justify-between mb-3">
-                    <h4 className="text-lg font-bold text-primary">{cert.title}</h4>
+                  <div className="mb-2.5 flex items-start justify-between gap-3">
+                    <h4 className="mb-0 text-base font-bold text-primary sm:text-lg">{cert.title}</h4>
                     {cert.score && (
-                      <span className="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-semibold">
+                      <span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary sm:text-sm">
                         {cert.score}
                       </span>
                     )}
                   </div>
-                  <p className="text-muted-foreground mb-2">{cert.issuer}</p>
-                  <span className="text-sm bg-secondary px-3 py-1 rounded-full text-secondary-foreground">
+                  <p className="mb-3 text-sm text-muted-foreground sm:text-base">{cert.issuer}</p>
+                  <span className="inline-block rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground sm:text-sm">
                     {cert.type}
                   </span>
                 </div>
@@ -98,25 +98,25 @@ const Achievements = () => {
 
           {/* Awards */}
           <div>
-            <div className="flex items-center mb-8">
-              <Trophy className="h-8 w-8 text-accent mr-3" />
-              <h3 className="text-3xl font-bold">Awards</h3>
+            <div className="mb-6 flex items-center gap-3">
+              <Trophy className="h-7 w-7 shrink-0 text-primary sm:h-8 sm:w-8" />
+              <h3 className="mb-0 text-2xl font-bold sm:text-3xl">Awards</h3>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-5">
               {awards.map((award, index) => (
                 <div 
                   key={award.title}
                   className="tech-card group"
-                  style={{animationDelay: `${index * 0.2}s`}}
+                  style={{animationDelay: `${index * 0.12}s`}}
                 >
-                  <div className="flex items-start">
-                    <div className="mr-4 mt-1">
-                      <award.icon className={`h-8 w-8 ${award.color} group-hover:scale-110 transition-transform`} />
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                      <award.icon className="h-6 w-6 text-primary transition-transform group-hover:scale-110" />
                     </div>
-                    <div>
-                      <h4 className="text-lg font-bold mb-2">{award.title}</h4>
-                      <p className="text-muted-foreground">{award.organization}</p>
+                    <div className="min-w-0">
+                      <h4 className="mb-1 text-base font-bold sm:text-lg">{award.title}</h4>
+                      <p className="mb-0 text-sm text-muted-foreground sm:text-base">{award.organization}</p>
                     </div>
                   </div>
                 </div>
@@ -126,27 +126,25 @@ const Achievements = () => {
         </div>
 
         {/* Stats Section */}
-        <div className="mt-16 tech-card p-8">
-          <h3 className="text-2xl font-bold text-center mb-8">Professional Highlights</h3>
+        <div className="tech-card mt-12 p-6 sm:mt-14 sm:p-8">
+          <h3 className="mb-6 text-center text-xl font-bold sm:mb-8 sm:text-2xl">Professional Highlights</h3>
           
-          <div className="grid md:grid-cols-4 gap-8">
+          <div className="grid grid-cols-2 items-center gap-6 md:grid-cols-4 md:gap-8">
             <div className="text-center">
-              <div className="text-3xl font-bold text-primary mb-2">5+</div>
-              <p className="text-muted-foreground">Projects Completed</p>
+              <div className="mb-1.5 text-3xl font-bold text-primary">6+</div>
+              <p className="mb-0 text-sm text-muted-foreground sm:text-base">Projects Completed</p>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-bold text-accent mb-2">3</div>
-              <p className="text-muted-foreground">Certifications</p>
+              <div className="mb-1.5 text-3xl font-bold text-primary">3</div>
+              <p className="mb-0 text-sm text-muted-foreground sm:text-base">Certifications</p>
             </div>
             <div className="text-center">
-              <div className="text-3xl font-bold text-primary mb-2">4</div>
-              <p className="text-muted-foreground">Awards Won</p>
+              <div className="mb-1.5 text-3xl font-bold text-primary">4</div>
+              <p className="mb-0 text-sm text-muted-foreground sm:text-base">Awards Won</p>
             </div>
-            <div className="text-center relative">
-              <div className="absolute inset-0 rounded-2xl bg-foreground/10 blur-2xl animate-pulse" />
-              <div className="absolute inset-0 rounded-2xl bg-accent/20 blur-xl animate-pulse" />
-              <div className="relative text-4xl sm:text-5xl font-bold text-foreground mb-2 drop-shadow-[0_0_20px_#BBE1FA99] animate-glow">2+</div>
-              <p className="text-foreground font-semibold tracking-wide drop-shadow-[0_0_6px_#BBE1FA80]">Years Experience</p>
+            <div className="relative text-center">
+              <div className="relative mb-1.5 text-3xl font-bold text-primary sm:text-4xl">2+</div>
+              <p className="mb-0 text-sm font-semibold text-foreground sm:text-base">Years Experience</p>
             </div>
           </div>
         </div>

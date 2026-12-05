@@ -8,6 +8,7 @@ import ScrollRobot from "@/components/ScrollRobot";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
 import GameProjectVideo from "@/components/GameProjectVideo";
 import ExcelProGallery from "@/components/ExcelProGallery";
+import ScanYouGallery from "@/components/ScanYouGallery";
 import {
   Dialog,
   DialogContent,
@@ -28,8 +29,8 @@ const Builds = () => {
         <ScrollToTop />
         <ScrollRobot />
 
-        <main className="px-4 pb-24 pt-32 sm:px-6 lg:px-12">
-          <div className="w-full">
+        <main className="px-4 pb-28 pt-28 sm:px-6 sm:pt-32 lg:px-8">
+          <div className="mx-auto w-full max-w-7xl">
             <header className="mb-14 max-w-3xl sm:mb-20">
               <div className="mb-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
                 <Terminal className="h-4 w-4" aria-hidden="true" />
@@ -71,6 +72,7 @@ const Builds = () => {
                     </div>
                     <h2 className="mb-4 text-2xl font-semibold leading-tight sm:text-3xl">{displayTitle}</h2>
                     <p className="mb-8 max-w-xl flex-1 leading-relaxed text-muted-foreground">{build.buildsDescription}</p>
+                    {build.media === "scanyou-gallery" && <ScanYouGallery compact={index !== 0} />}
                     {build.media === "excelpro-gallery" && <ExcelProGallery />}
                     {build.media === "boys-video" && <GameProjectVideo />}
                     {build.technologies.length > 0 && (
@@ -166,6 +168,10 @@ const Builds = () => {
                   </ul>
                 </div>
               )}
+
+              {selectedBuild.media === "scanyou-gallery" && <ScanYouGallery compact={false} />}
+              {selectedBuild.media === "excelpro-gallery" && <ExcelProGallery />}
+              {selectedBuild.media === "boys-video" && <GameProjectVideo />}
 
               {selectedBuild.technologies.length > 0 && (
                 <div>

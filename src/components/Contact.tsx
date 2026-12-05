@@ -109,47 +109,47 @@ const Contact = () => {
   ];
 
   return (
-    <section id="contact" className="section-container px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto">
+    <section id="contact" className="section-container pb-28 sm:pb-24">
+      <div className="mx-auto w-full max-w-7xl">
         {/* Header */}
-        <div className="text-center mb-12 sm:mb-16">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-6">
-            <MobileTypingReveal>Let's Work <span className="text-primary">Together</span></MobileTypingReveal>
+        <div className="mb-10 text-center sm:mb-14">
+          <h2 className="mb-4 text-3xl font-bold sm:mb-5 sm:text-4xl md:text-5xl">
+            <MobileTypingReveal>Let&apos;s Work <span className="text-primary">Together</span></MobileTypingReveal>
           </h2>
-          <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto glass-bg inline-block">
+          <p className="glass-bg mx-auto mb-0 inline-block max-w-2xl text-base text-muted-foreground sm:text-lg md:text-xl">
             <MobileTypingReveal startDelay={180}>
-              Ready to bring your ideas to life? Get in touch and let's create something amazing together.
+              Ready to bring your ideas to life? Get in touch and let&apos;s create something amazing together.
             </MobileTypingReveal>
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-10 sm:gap-12 lg:gap-16">
+        <div className="grid items-start gap-8 sm:gap-10 lg:grid-cols-2 lg:gap-12">
           {/* Contact Info */}
-          <div className="space-y-8">
+          <div className="space-y-6 sm:space-y-8">
             <div>
-              <h3 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">Get In Touch</h3>
-              <p className="text-base sm:text-lg text-muted-foreground mb-6 sm:mb-8 glass-bg">
-                I'm always excited to work on new projects and collaborate with fellow developers and innovators.
+              <h3 className="mb-4 text-xl font-bold sm:text-2xl">Get In Touch</h3>
+              <p className="glass-bg mb-0 text-base text-muted-foreground sm:text-lg">
+                I&apos;m always excited to work on new projects and collaborate with fellow developers and innovators.
               </p>
             </div>
 
-            <div className="space-y-4 sm:space-y-6">
+            <div className="space-y-4">
               {contactInfo.map((contact) => (
-                <div key={contact.label} className="flex items-center">
-                  <div className="p-3 bg-primary/10 rounded-lg mr-4">
-                    <contact.icon className="h-6 w-6 text-primary" />
+                <div key={contact.label} className="flex items-center gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                    <contact.icon className="h-5 w-5 text-primary sm:h-6 sm:w-6" />
                   </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">{contact.label}</p>
+                  <div className="min-w-0">
+                    <p className="mb-0.5 text-xs uppercase tracking-wider text-muted-foreground">{contact.label}</p>
                     {contact.href ? (
                       <a
                         href={contact.href}
-                        className="text-foreground hover:text-primary transition-colors font-medium"
+                        className="break-all font-medium text-foreground transition-colors hover:text-primary"
                       >
                         {contact.value}
                       </a>
                     ) : (
-                      <p className="text-foreground font-medium">{contact.value}</p>
+                      <p className="mb-0 font-medium text-foreground">{contact.value}</p>
                     )}
                   </div>
                 </div>
@@ -238,11 +238,11 @@ const Contact = () => {
           </div>
         </div>
 
-        <div className="mt-16 pt-8 border-t border-border text-center">
-          <p className="text-muted-foreground">
-            © 2025 Sasithar M. Built with passion for technology and innovation.
+        <footer className="mt-14 border-t border-border pt-7 text-center sm:mt-16">
+          <p className="mb-0 text-sm text-muted-foreground">
+            © 2026 Sasithar M. Built with passion for technology and innovation.
           </p>
-        </div>
+        </footer>
       </div>
     </section>
   );

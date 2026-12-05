@@ -1,5 +1,24 @@
-import { GraduationCap, Briefcase, Code, Brain, Smartphone, Database } from "lucide-react";
+import type { CSSProperties } from "react";
+import { GraduationCap, Briefcase, Code, Brain, Smartphone, Database, Pin } from "lucide-react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
+
+const studioNotes = [
+  {
+    label: "Craft principle",
+    line: "Build software that feels fast, calm, and clear from the very first tap.",
+    tone: "gold",
+  },
+  {
+    label: "Local-first AI",
+    line: "When AI runs right on the user's device, privacy stops being an afterthought.",
+    tone: "cyan",
+  },
+  {
+    label: "Human lens",
+    line: "Understanding how people think makes every screen and API easier to use.",
+    tone: "mint",
+  },
+] as const;
 
 const PersonalBio = () => (
   <p className="text-muted-foreground leading-relaxed">
@@ -29,46 +48,46 @@ const About = () => {
   ];
 
   return (
-    <section id="about" className="section-container px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto">
+    <section id="about" className="section-container">
+      <div className="mx-auto w-full max-w-7xl">
         {/* Section Header */}
-        <div className="text-center mb-12 sm:mb-16">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-6">
+        <div className="mb-10 text-center sm:mb-14">
+          <h2 className="mb-4 text-3xl font-bold sm:mb-5 sm:text-4xl md:text-5xl">
             <MobileTypingReveal>
               About <span className="text-primary">Me</span>
             </MobileTypingReveal>
           </h2>
-          <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto glass-bg inline-block">
+          <p className="glass-bg mx-auto mb-0 inline-block max-w-2xl text-base text-muted-foreground sm:text-lg md:text-xl">
             <MobileTypingReveal startDelay={160}>
               Passionate coder turning ideas into digital reality
             </MobileTypingReveal>
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-16 items-center">
+        <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-2 lg:gap-10">
           {/* Left Column - Bio */}
-          <div className="space-y-8">
+          <div className="space-y-6">
             <div className="tech-card">
-              <Brain className="h-8 w-8 text-primary mb-4" />
-              <h3 className="text-2xl font-bold mb-4">Personal Bio</h3>
+              <Brain className="mb-4 h-7 w-7 text-primary sm:h-8 sm:w-8" />
+              <h3 className="mb-3 text-xl font-bold sm:text-2xl">Personal Bio</h3>
               <PersonalBio />
             </div>
 
             <div className="tech-card">
-              <GraduationCap className="h-8 w-8 text-accent mb-4" />
-              <h3 className="text-2xl font-bold mb-4">Education</h3>
-              <p className="text-muted-foreground">
-                <span className="text-accent font-semibold">Bachelor of Computer Applications</span>
+              <GraduationCap className="mb-4 h-7 w-7 text-primary sm:h-8 sm:w-8" />
+              <h3 className="mb-3 text-xl font-bold sm:text-2xl">Education</h3>
+              <p className="mb-0 text-muted-foreground">
+                <span className="font-semibold text-foreground">Bachelor of Computer Applications</span>
                 <br />
                 Strong foundation in computer science and software development
               </p>
             </div>
 
             <div className="tech-card">
-              <Briefcase className="h-8 w-8 text-primary mb-4" />
-              <h3 className="text-2xl font-bold mb-4">Current Role</h3>
-              <p className="text-muted-foreground">
-                <span className="text-primary font-semibold">Analyst at Deloitte</span>
+              <Briefcase className="mb-4 h-7 w-7 text-primary sm:h-8 sm:w-8" />
+              <h3 className="mb-3 text-xl font-bold sm:text-2xl">Current Role</h3>
+              <p className="mb-0 text-muted-foreground">
+                <span className="font-semibold text-primary">Analyst at Deloitte</span>
                 <br />
                 Contributing to enterprise solutions and digital transformation initiatives
               </p>
@@ -76,16 +95,16 @@ const About = () => {
           </div>
 
           {/* Right Column - Skills */}
-          <div className="space-y-8">
+          <div className="space-y-6">
             <div className="tech-card">
-              <div className="flex items-center mb-6">
-                <Code className="h-6 h-6 sm:h-8 sm:w-8 text-primary mr-3" />
-                <h3 className="text-xl sm:text-2xl font-bold">Technical Skills</h3>
+              <div className="mb-5 flex items-center gap-3">
+                <Code className="h-6 w-6 shrink-0 text-primary sm:h-7 sm:w-7" />
+                <h3 className="mb-0 text-xl font-bold sm:text-2xl">Technical Skills</h3>
               </div>
               
-              <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {skills.map((skill, index) => (
-                  <div key={skill} className="skill-tag animate-fade-in" style={{animationDelay: `${index * 0.1}s`}}>
+                  <div key={skill} className="skill-tag animate-fade-in text-center" style={{animationDelay: `${index * 0.06}s`}}>
                     {skill}
                   </div>
                 ))}
@@ -93,25 +112,51 @@ const About = () => {
             </div>
 
             {/* Specializations */}
-            <div className="space-y-6">
-              <div className="flex items-center p-6 tech-card">
-                <Smartphone className="h-12 w-12 text-primary mr-4" />
-                <div>
-                  <h4 className="text-lg font-bold text-primary">Mobile Development</h4>
-                  <p className="text-muted-foreground">Android apps with modern UI/UX</p>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+              <div className="tech-card flex items-center gap-4 p-5 sm:p-6">
+                <Smartphone className="h-10 w-10 shrink-0 text-primary sm:h-11 sm:w-11" />
+                <div className="min-w-0">
+                  <h4 className="mb-1 text-base font-bold text-primary sm:text-lg">Mobile Development</h4>
+                  <p className="mb-0 text-sm text-muted-foreground sm:text-base">Android apps with modern UI/UX</p>
                 </div>
               </div>
 
-              <div className="flex items-center p-6 tech-card">
-                <Database className="h-12 w-12 text-accent mr-4" />
-                <div>
-                  <h4 className="text-lg font-bold text-accent">API Integration</h4>
-                  <p className="text-muted-foreground">MuleSoft & backend solutions</p>
+              <div className="tech-card flex items-center gap-4 p-5 sm:p-6">
+                <Database className="h-10 w-10 shrink-0 text-primary sm:h-11 sm:w-11" />
+                <div className="min-w-0">
+                  <h4 className="mb-1 text-base font-bold text-primary sm:text-lg">API Integration</h4>
+                  <p className="mb-0 text-sm text-muted-foreground sm:text-base">MuleSoft & backend solutions</p>
                 </div>
               </div>
             </div>
           </div>
         </div>
+
+        {/* Studio sticky notes */}
+        <section className="library-notes mt-12" aria-labelledby="about-notes-title">
+          <div className="library-notes-heading">
+            <div>
+              <p className="library-notes-kicker">STUDIO NOTES / 03</p>
+              <h3 id="about-notes-title" className="library-notes-title">How I approach building</h3>
+            </div>
+            <span className="library-notes-mark" aria-hidden="true">THINK / BUILD / SHIP</span>
+          </div>
+          <div className="library-notes-grid">
+            {studioNotes.map((note, index) => (
+              <article
+                key={note.label}
+                className="library-note"
+                data-tone={note.tone}
+                data-note-index={index + 1}
+                style={{ "--note-index": index } as CSSProperties}
+              >
+                <Pin className="library-note-pin" size={18} strokeWidth={1.8} aria-hidden="true" />
+                <p className="library-note-line">“{note.line}”</p>
+                <p className="library-note-source">Pinned · <span>{note.label}</span></p>
+              </article>
+            ))}
+          </div>
+        </section>
       </div>
     </section>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { getThemeConfig, normalizeThemeId, type ThemeId } from '@/lib/themes';
 
 const MatrixBackground = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -15,16 +16,29 @@ const MatrixBackground = () => {
     let fontSize = mobileViewport.matches ? 18 : 14;
     let drops: number[] = [];
 
+    const readThemePalette = () =>
+      getThemeConfig(normalizeThemeId(document.documentElement.getAttribute('data-theme')));
+
+    let palette = readThemePalette();
+
     // Set canvas size to window size
     const resizeCanvas = () => {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
       fontSize = mobileViewport.matches ? 18 : 14;
       drops = Array.from({ length: Math.floor(canvas.width / fontSize) }, () => 1);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    };
+
+    const onThemeChange = (event: Event) => {
+      const customEvent = event as CustomEvent<ThemeId>;
+      palette = getThemeConfig(normalizeThemeId(customEvent.detail));
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
     };
 
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('portfolio-theme-change', onThemeChange);
 
     // Matrix characters - authentic mix of Katakana, Latin letters, and numbers
     const matrix = "アィゥエォカガキギクグケゲコゴサザシジスズセゼソゾタダチヂツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモヤユヨラリルレロヮワヰヱヲンヴヵヶABCDEFGHIJKLMNOPQRSTUVWXYZ123456789@#$%^&*()*&%+-/~{[|`]}";
@@ -34,11 +48,11 @@ const MatrixBackground = () => {
 
     // Draw function
     const draw = () => {
-      // Keep the familiar dark trail and classic green Matrix glyphs.
-      ctx.fillStyle = "rgba(0, 0, 0, 0.04)";
+      // Soft trail and theme-harmonized Matrix glyphs
+      ctx.fillStyle = palette.matrixTrail;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      ctx.fillStyle = "#00ff00";
+      ctx.fillStyle = palette.matrixGlyph;
       ctx.font = fontSize + "px 'Courier New', monospace";
 
       // Loop over drops
@@ -47,7 +61,6 @@ const MatrixBackground = () => {
         const text = matrixChars[Math.floor(Math.random() * matrixChars.length)];
 
         // Draw the character
-        ctx.fillStyle = "#00ff00";
         ctx.fillText(text, i * fontSize, drops[i] * fontSize);
 
         // Make the leading character slightly brighter (white)
@@ -94,6 +107,7 @@ const MatrixBackground = () => {
     // Cleanup function
     return () => {
       window.removeEventListener('resize', resizeCanvas);
+      window.removeEventListener('portfolio-theme-change', onThemeChange);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       if (animationRef.current) {
         cancelAnimationFrame(animationRef.current);

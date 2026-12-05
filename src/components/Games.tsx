@@ -1,5 +1,7 @@
-import { Gamepad2, Star, Calendar, Play } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { Gamepad2, Star, Calendar, Play, Pin, ChevronDown, ChevronUp } from "lucide-react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
@@ -31,7 +33,41 @@ import farCry5Img from "@/assets/games/far-cry-5.webp";
 import firstLight007Asset from "@/assets/games/007-first-light.png.asset.json";
 const firstLight007Img = firstLight007Asset.url;
 
+const gameNotes = [
+  {
+    game: "Horizon Zero Dawn",
+    line: "Great worlds make curiosity feel like the best compass you can carry.",
+    tone: "gold",
+  },
+  {
+    game: "Elden Ring",
+    line: "Every impossible boss is just a system waiting to be studied patiently.",
+    tone: "coral",
+  },
+  {
+    game: "Red Dead Redemption 2",
+    line: "Small details you almost miss are what make a world feel truly alive.",
+    tone: "cyan",
+  },
+  {
+    game: "The Elder Scrolls V: Skyrim",
+    line: "The best side quests happen when you wander off the main road.",
+    tone: "mint",
+  },
+  {
+    game: "Cyberpunk 2077",
+    line: "Atmosphere and sound design turn software into a place you remember.",
+    tone: "lavender",
+  },
+  {
+    game: "It Takes Two",
+    line: "Clever mechanics are even better when two people solve them together.",
+    tone: "peach",
+  },
+] as const;
+
 const Games = () => {
+  const [notesExpanded, setNotesExpanded] = useState(false);
   const games = [
     {
       title: "God of War Ragnarök",
@@ -225,23 +261,61 @@ const Games = () => {
   ];
 
   return (
-    <section id="games" className="section-padding bg-background px-4 sm:px-6 lg:px-8">
-      <div className="section-container">
-        <div className="max-w-6xl mx-auto">
+    <section id="games" className="section-container bg-background">
+      <div className="mx-auto w-full max-w-7xl">
           {/* Section Header */}
-          <div className="text-center mb-10 sm:mb-12 animate-fade-in">
-            <div className="inline-block bg-accent/20 text-accent px-3 py-2 sm:px-4 rounded-full text-xs sm:text-sm font-medium mb-4">
+          <div className="mb-10 text-center animate-fade-in sm:mb-14">
+            <div className="mb-4 inline-block rounded-full border border-primary/25 bg-primary/10 px-3.5 py-1.5 text-xs font-semibold text-primary sm:text-sm">
               🎮 Gaming
             </div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-4 sm:mb-6">
+            <h2 className="mb-4 text-3xl font-bold sm:mb-5 sm:text-4xl md:text-5xl">
               <MobileTypingReveal>Games I <span className="text-primary">Recommend</span></MobileTypingReveal>
             </h2>
-            <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto glass-bg inline-block">
+            <p className="glass-bg mx-auto mb-0 inline-block max-w-2xl text-base text-muted-foreground sm:text-lg">
               <MobileTypingReveal startDelay={180}>
                 Epic adventures and stunning worlds that keep me inspired beyond the code editor.
               </MobileTypingReveal>
             </p>
           </div>
+
+          {/* Pinned game notes */}
+          <section className="library-notes" data-collapsed={!notesExpanded} aria-labelledby="game-notes-title">
+            <div className="library-notes-heading">
+              <div>
+                <p className="library-notes-kicker">GAME NOTES / {String(gameNotes.length).padStart(2, "0")}</p>
+                <h3 id="game-notes-title" className="library-notes-title">Lessons from the controller</h3>
+              </div>
+              <div className="library-notes-actions">
+                <span className="library-notes-mark" aria-hidden="true">PLAY / EXPLORE</span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-expanded={notesExpanded}
+                  aria-controls="game-notes-grid"
+                  onClick={() => setNotesExpanded((expanded) => !expanded)}
+                >
+                  {notesExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  {notesExpanded ? "Show fewer" : `Show more · ${gameNotes.length - 3}`}
+                </Button>
+              </div>
+            </div>
+            <div className="library-notes-grid" id="game-notes-grid">
+              {(notesExpanded ? gameNotes : gameNotes.slice(0, 3)).map((note, index) => (
+                <article
+                  key={note.game}
+                  className="library-note"
+                  data-tone={note.tone}
+                  data-note-index={index + 1}
+                  style={{ "--note-index": index } as CSSProperties}
+                >
+                  <Pin className="library-note-pin" size={18} strokeWidth={1.8} aria-hidden="true" />
+                  <p className="library-note-line">“{note.line}”</p>
+                  <p className="library-note-source">Inspired by <span>{note.game}</span></p>
+                </article>
+              ))}
+            </div>
+          </section>
 
           {/* Games Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
@@ -357,12 +431,11 @@ const Games = () => {
                 <span className="text-2xl mr-2">🕹️</span>
                 These games fuel my imagination and drive for innovation
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="mb-0 text-sm text-muted-foreground">
                 From epic storytelling to stunning open worlds — gaming at its finest
               </p>
             </div>
           </div>
-        </div>
       </div>
     </section>
   );

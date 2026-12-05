@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -595,30 +595,30 @@ const roleModels: RoleModel[] = [
 interface ModelNote {
   name: string;
   line: string;
-  tone: "cyan" | "coral" | "mint" | "lavender" | "peach";
+  tone: "gold" | "cyan" | "coral" | "mint" | "lavender" | "peach";
 }
 
 const modelNotes: ModelNote[] = [
-  { name: "Albert Einstein", line: "Imagination is more important than knowledge.", tone: "cyan" },
-  { name: "Nikola Tesla", line: "The present is theirs; the future, for which I really worked, is mine.", tone: "lavender" },
+  { name: "Albert Einstein", line: "Imagination is more important than knowledge.", tone: "gold" },
+  { name: "Nikola Tesla", line: "The present is theirs; the future, for which I really worked, is mine.", tone: "cyan" },
   { name: "Steve Jobs", line: "Stay hungry, stay foolish.", tone: "coral" },
   { name: "Bruce Lee", line: "Be water, my friend.", tone: "mint" },
-  { name: "Muhammad Ali", line: "Don't count the days, make the days count.", tone: "peach" },
-  { name: "Nelson Mandela", line: "It always seems impossible until it's done.", tone: "cyan" },
-  { name: "APJ Abdul Kalam", line: "Dream is not that which you see while sleeping, it is something that does not let you sleep.", tone: "coral" },
+  { name: "Muhammad Ali", line: "Don't count the days, make the days count.", tone: "lavender" },
+  { name: "Nelson Mandela", line: "It always seems impossible until it's done.", tone: "peach" },
+  { name: "APJ Abdul Kalam", line: "Dream is not that which you see while sleeping, it is something that does not let you sleep.", tone: "gold" },
   { name: "Stephen Hawking", line: "However difficult life may seem, there is always something you can do and succeed at.", tone: "mint" },
   { name: "Srinivasa Ramanujan", line: "An equation means nothing to me unless it expresses a thought of God.", tone: "lavender" },
   { name: "Michael Faraday", line: "Nothing is too wonderful to be true if it be consistent with the laws of nature.", tone: "cyan" },
   { name: "James Clerk Maxwell", line: "Thoroughly conscious ignorance is the prelude to every real advance in science.", tone: "peach" },
   { name: "Niels Bohr", line: "Prediction is very difficult, especially about the future.", tone: "coral" },
   { name: "Neil deGrasse Tyson", line: "The universe is under no obligation to make sense to you.", tone: "mint" },
-  { name: "Arnold Schwarzenegger", line: "Trust yourself. Break the rules.", tone: "lavender" },
+  { name: "Arnold Schwarzenegger", line: "Trust yourself. Break the rules.", tone: "gold" },
   { name: "Bill Gates", line: "Success is a lousy teacher. It seduces smart people into thinking they can't lose.", tone: "cyan" },
   { name: "Vincent van Gogh", line: "What would life be if we had no courage to attempt anything?", tone: "peach" },
   { name: "J. Robert Oppenheimer", line: "Now I am become Death, the destroyer of worlds.", tone: "coral" },
   { name: "Keanu Reeves", line: "The simple act of paying attention can take you a long way.", tone: "mint" },
   { name: "Mike Tyson", line: "Everyone has a plan until they get punched in the mouth.", tone: "lavender" },
-  { name: "Elon Musk", line: "When something is important enough, you do it even if the odds are not in your favor.", tone: "cyan" },
+  { name: "Elon Musk", line: "When something is important enough, you do it even if the odds are not in your favor.", tone: "gold" },
   { name: "Michael Jackson", line: "In a world filled with hate, we must still dare to hope.", tone: "coral" },
   { name: "Alexander the Great", line: "There is nothing impossible to him who will try.", tone: "mint" },
   { name: "Sundar Pichai", line: "It is always good to work with people who make you feel insecure about yourself. That way, you will keep learning.", tone: "peach" },
@@ -648,21 +648,21 @@ const RoleModels = () => {
   };
 
   return (
-    <section id="role-models" className="py-16 sm:py-20 bg-background px-4 sm:px-6 lg:px-8">
-      <div className="container mx-auto">
-        <div className="text-center mb-12 sm:mb-16">
-          <div className="flex items-center justify-center mb-4">
-            <Lightbulb className="w-6 h-6 sm:w-8 sm:h-8 text-primary mr-2 sm:mr-3" />
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground"><MobileTypingReveal>Role Models</MobileTypingReveal></h2>
+    <section id="role-models" className="section-container bg-background">
+      <div className="mx-auto w-full max-w-7xl">
+        <div className="mb-10 text-center sm:mb-14">
+          <div className="mb-4 flex items-center justify-center gap-2.5 sm:gap-3">
+            <Lightbulb className="h-6 w-6 shrink-0 text-primary sm:h-8 sm:w-8" />
+            <h2 className="mb-0 text-3xl font-bold text-foreground sm:text-4xl md:text-5xl"><MobileTypingReveal>Role Models</MobileTypingReveal></h2>
           </div>
-          <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto glass-bg inline-block">
+          <p className="glass-bg mx-auto mb-0 inline-block max-w-2xl text-base text-muted-foreground sm:text-lg md:text-xl">
             <MobileTypingReveal startDelay={180}>
               Extraordinary individuals who inspire through their achievements, character, and impact on humanity
             </MobileTypingReveal>
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 mb-12">
+        <div className="mb-12 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
           {roleModels.map((model) => {
             const isSelected = selectedModel?.id === model.id;
 
@@ -789,6 +789,7 @@ const RoleModels = () => {
                 className="library-note"
                 data-tone={note.tone}
                 data-note-index={index + 1}
+                style={{ "--note-index": index } as CSSProperties}
               >
                 <Pin className="library-note-pin" size={18} strokeWidth={1.8} aria-hidden="true" />
                 <p className="library-note-line">“{note.line}”</p>

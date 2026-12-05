@@ -13,7 +13,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Patrick+Hand&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem("theme");
+          var map = { dark: "cobalt", light: "daylight" };
+          var allowed = { cobalt: 0, emerald: 0, amethyst: 0, amber: 0, daylight: 1, sand: 1, diary: 1 };
+          var id = map[raw] || raw;
+          if (!Object.prototype.hasOwnProperty.call(allowed, id)) id = "cobalt";
+          document.documentElement.setAttribute("data-theme", id);
+          if (allowed[id]) document.documentElement.classList.add("light");
+          else document.documentElement.classList.add("dark");
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Pin, Search, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent } from "react";
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, LayoutGrid, Library, Pin, Search, Sparkles, X } from "lucide-react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -227,46 +227,91 @@ const Bookshelf = () => {
   const [featuredBookId, setFeaturedBookId] = useState(books[0]?.id ?? "");
   const [isShelfPaused, setIsShelfPaused] = useState(false);
   const [isShelfPointerOver, setIsShelfPointerOver] = useState(false);
+  const [shelfView, setShelfView] = useState<"shelf" | "grid">("shelf");
+  const [coverTilt, setCoverTilt] = useState({ x: -10, y: 2, glareX: 30, glareY: 20 });
   const shelfTrackRef = useRef<HTMLDivElement>(null);
   const featuredCoverRef = useRef<HTMLButtonElement>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const [readerOrigin, setReaderOrigin] = useState({ x: 0, y: 0, scaleX: 0.25, scaleY: 0.35 });
   const readerSpreadRef = useRef<HTMLDivElement>(null);
   const readerSourceRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
 
   const genres = ["All", ...Array.from(new Set(books.map((book) => book.genre)))];
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const visibleBooks = books.filter((book) => {
-    const matchesGenre = activeGenre === "All" || book.genre === activeGenre;
-    const matchesQuery = !normalizedQuery ||
-      `${book.title} ${book.author} ${book.genre} ${book.summary}`.toLowerCase().includes(normalizedQuery);
-    return matchesGenre && matchesQuery;
-  });
-  const visibleBookKey = visibleBooks.map((book) => book.id).join("|");
+  const visibleBooks = useMemo(
+    () =>
+      books.filter((book) => {
+        const matchesGenre = activeGenre === "All" || book.genre === activeGenre;
+        const matchesQuery =
+          !normalizedQuery ||
+          `${book.title} ${book.author} ${book.genre} ${book.summary}`.toLowerCase().includes(normalizedQuery);
+        return matchesGenre && matchesQuery;
+      }),
+    [activeGenre, normalizedQuery]
+  );
+  const visibleBookIds = useMemo(() => visibleBooks.map((book) => book.id), [visibleBooks]);
   const activeFeaturedBookId = visibleBooks.some((book) => book.id === featuredBookId)
     ? featuredBookId
     : visibleBooks[0]?.id ?? "";
   const activeBook = visibleBooks.find((book) => book.id === activeFeaturedBookId) ?? null;
   const activeBookIndex = activeBook ? visibleBooks.findIndex((book) => book.id === activeBook.id) : -1;
+  const activeNote = activeBook ? libraryNotes.find((note) => note.book === activeBook.title) : null;
 
   useEffect(() => {
     if (
-      isShelfPaused
+      shelfView !== "shelf"
+      || isShelfPaused
       || isShelfPointerOver
       || selectedBook
-      || visibleBooks.length < 2
+      || visibleBookIds.length < 2
       || window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) return;
 
-    const shelfBookIds = visibleBooks.map((book) => book.id);
     const timer = window.setInterval(() => {
       setFeaturedBookId((currentId) => {
-        const currentIndex = shelfBookIds.indexOf(currentId);
-        return shelfBookIds[(currentIndex + 1 + shelfBookIds.length) % shelfBookIds.length];
+        const currentIndex = visibleBookIds.indexOf(currentId);
+        return visibleBookIds[(currentIndex + 1 + visibleBookIds.length) % visibleBookIds.length];
       });
     }, 5200);
 
     return () => window.clearInterval(timer);
-  }, [visibleBookKey, isShelfPaused, isShelfPointerOver, selectedBook]);
+  }, [visibleBookIds, shelfView, isShelfPaused, isShelfPointerOver, selectedBook]);
+
+  const handleCoverPointerMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (event.pointerType !== "mouse") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const px = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const py = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+    setCoverTilt({
+      x: (px - 0.5) * 24,
+      y: (0.5 - py) * 16,
+      glareX: Math.round(px * 100),
+      glareY: Math.round(py * 100),
+    });
+  };
+
+  const resetCoverTilt = () => {
+    setCoverTilt({ x: -10, y: 2, glareX: 30, glareY: 20 });
+  };
+
+  const handleFeatureTouchStart = (event: ReactTouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    if (!touch) return;
+    swipeStartRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleFeatureTouchEnd = (event: ReactTouchEvent<HTMLDivElement>) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch || visibleBooks.length < 2) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      moveFeaturedBook(dx < 0 ? 1 : -1);
+    }
+  };
 
   useEffect(() => {
     if (!activeFeaturedBookId) return;
@@ -327,14 +372,14 @@ const Bookshelf = () => {
   };
 
   return (
-    <section id="bookshelf" className="py-16 sm:py-20 bg-background px-4 sm:px-6">
-      <div className="container mx-auto">
-        <div className="text-center mb-12 sm:mb-16">
-          <div className="flex items-center justify-center mb-4">
-            <BookOpen className="w-6 h-6 sm:w-8 sm:h-8 text-primary mr-2 sm:mr-3" />
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground"><MobileTypingReveal>My Library</MobileTypingReveal></h2>
+    <section id="bookshelf" className="section-container bg-background">
+      <div className="mx-auto w-full max-w-7xl">
+        <div className="mb-10 text-center sm:mb-14">
+          <div className="mb-4 flex items-center justify-center gap-2.5 sm:gap-3">
+            <BookOpen className="h-6 w-6 shrink-0 text-primary sm:h-8 sm:w-8" />
+            <h2 className="mb-0 text-3xl font-bold text-foreground sm:text-4xl md:text-5xl"><MobileTypingReveal>My Library</MobileTypingReveal></h2>
           </div>
-          <p className="text-base sm:text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto glass-bg inline-block">
+          <p className="glass-bg mx-auto mb-0 inline-block max-w-2xl text-base text-muted-foreground sm:text-lg md:text-xl">
             <MobileTypingReveal startDelay={180}>
               A curated collection of books that have shaped my thinking and inspired my journey
             </MobileTypingReveal>
@@ -446,7 +491,7 @@ const Bookshelf = () => {
                 </div>
               ) : activeBook ? (
                 <div
-                  className="library-gallery"
+                  className="library-gallery library-modern-stage"
                   data-paused={isShelfPaused}
                   onPointerEnter={() => setIsShelfPointerOver(true)}
                   onPointerLeave={() => setIsShelfPointerOver(false)}
@@ -456,85 +501,225 @@ const Bookshelf = () => {
                       setIsShelfPointerOver(false);
                     }
                   }}
+                  onKeyDown={(event) => {
+                    if (shelfView !== "shelf") return;
+                    if (event.key === "ArrowLeft") {
+                      event.preventDefault();
+                      moveFeaturedBook(-1);
+                    } else if (event.key === "ArrowRight") {
+                      event.preventDefault();
+                      moveFeaturedBook(1);
+                    }
+                  }}
                 >
-                  <div className="library-feature">
-                    <div className="library-feature-art-wrap">
-                      <button
-                        ref={featuredCoverRef}
-                        type="button"
-                        className="library-feature-cover"
-                        aria-label={`Open ${activeBook.title} by ${activeBook.author}`}
-                        onClick={openFeaturedBook}
-                      >
-                        <img src={activeBook.cover} alt="" decoding="async" />
-                        <span className="library-feature-cover-edge" aria-hidden="true" />
-                      </button>
-                      <span className="library-feature-orbit" aria-hidden="true" />
-                    </div>
-                    <div className="library-feature-copy" key={activeBook.id}>
-                      <p className="library-feature-kicker">
-                        <span>{getStatusText(activeBook.status)}</span>
-                        <i aria-hidden="true" />
-                        <span>{activeBook.genre}</span>
-                      </p>
-                      <p className="library-feature-index">VOLUME {String(activeBookIndex + 1).padStart(2, "0")} / {String(visibleBooks.length).padStart(2, "0")}</p>
-                      <h3>{activeBook.title}</h3>
-                      <p className="library-feature-author">by {activeBook.author}</p>
-                      <p className="library-feature-summary">{activeBook.summary}</p>
-                      <button type="button" className="library-open-book" onClick={openFeaturedBook}>
-                        <BookOpen size={16} aria-hidden="true" />
-                        <span>Open this book</span>
-                        <ChevronRight size={16} aria-hidden="true" />
-                      </button>
-                    </div>
+                  <div className="library-stage-ambient" aria-hidden="true">
+                    <span className="library-stage-beam" />
+                    <span className="library-stage-grid" />
                   </div>
 
-                  <div className="library-shelf-controls-row">
-                    <div className="library-shelf-label">
-                      <span className="library-shelf-led" aria-hidden="true" />
-                      <span>THE READING ROOM</span>
-                    </div>
-                    <div className="library-feature-controls" role="group" aria-label="Book carousel controls">
-                      <button type="button" aria-label="Previous book" onClick={() => moveFeaturedBook(-1)}>
-                        <ChevronLeft size={17} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="library-auto-toggle"
-                        aria-pressed={isShelfPaused}
-                        aria-label={isShelfPaused ? "Resume automatic book rotation" : "Pause automatic book rotation"}
-                        onClick={() => setIsShelfPaused((paused) => !paused)}
+                  {shelfView === "shelf" ? (
+                    <>
+                      <div
+                        className="library-feature"
+                        onTouchStart={handleFeatureTouchStart}
+                        onTouchEnd={handleFeatureTouchEnd}
                       >
-                        <span aria-hidden="true">{isShelfPaused ? "▶" : "Ⅱ"}</span>
-                        <span>{isShelfPaused ? "Play" : "Auto"}</span>
-                      </button>
-                      <button type="button" aria-label="Next book" onClick={() => moveFeaturedBook(1)}>
-                        <ChevronRight size={17} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
+                        <div className="library-feature-art-wrap">
+                          <span className="library-feature-orbit" aria-hidden="true" />
+                          <span className="library-feature-orbit library-feature-orbit-outer" aria-hidden="true" />
+                          <button
+                            ref={featuredCoverRef}
+                            key={activeBook.id}
+                            type="button"
+                            className="library-feature-cover library-3d-book"
+                            aria-label={`Open ${activeBook.title} by ${activeBook.author}`}
+                            onClick={openFeaturedBook}
+                            onPointerMove={handleCoverPointerMove}
+                            onPointerLeave={resetCoverTilt}
+                            style={
+                              {
+                                "--tilt-x": `${coverTilt.x}deg`,
+                                "--tilt-y": `${coverTilt.y}deg`,
+                                "--glare-x": `${coverTilt.glareX}%`,
+                                "--glare-y": `${coverTilt.glareY}%`,
+                              } as CSSProperties
+                            }
+                          >
+                            <img src={activeBook.cover} alt="" decoding="async" />
+                            <span className="library-feature-cover-edge" aria-hidden="true" />
+                            <span className="library-book-pages-edge" aria-hidden="true" />
+                            <span className="library-book-glare" aria-hidden="true" />
+                          </button>
+                          <span className="library-feature-pedestal" aria-hidden="true" />
+                        </div>
 
-                  <div ref={shelfTrackRef} className="library-volume-track" role="group" aria-label="Browse books">
-                    {visibleBooks.map((book) => (
-                      <button
-                        key={book.id}
-                        type="button"
-                        className="library-volume"
-                        data-book-id={book.id}
-                        data-active={book.id === activeFeaturedBookId}
-                        aria-pressed={book.id === activeFeaturedBookId}
-                        aria-label={`Show ${book.title} by ${book.author}`}
-                        onClick={() => setFeaturedBookId(book.id)}
-                      >
-                        <span className="library-volume-cover"><img src={book.cover} alt="" loading="lazy" decoding="async" /></span>
-                        <span className="library-volume-title">{book.title}</span>
-                        <span className="library-volume-author">{book.author}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="library-shelf-progress" aria-hidden="true">
-                    <span style={{ width: `${((activeBookIndex + 1) / visibleBooks.length) * 100}%` }} />
-                  </div>
+                        <div className="library-feature-copy" key={activeBook.id}>
+                          <p className="library-feature-kicker">
+                            <span>{getStatusText(activeBook.status)}</span>
+                            <i aria-hidden="true" />
+                            <span>{activeBook.genre}</span>
+                          </p>
+                          <p className="library-feature-index">
+                            VOLUME {String(activeBookIndex + 1).padStart(2, "0")} / {String(visibleBooks.length).padStart(2, "0")}
+                          </p>
+                          <h3>{activeBook.title}</h3>
+                          <p className="library-feature-author">by {activeBook.author}</p>
+                          <p className="library-feature-summary">{activeBook.summary}</p>
+                          {activeNote && (
+                            <p className="library-feature-quote">
+                              <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                              <span>“{activeNote.line}”</span>
+                            </p>
+                          )}
+                          <div className="library-feature-cta-row">
+                            <button type="button" className="library-open-book" onClick={openFeaturedBook}>
+                              <BookOpen size={16} aria-hidden="true" />
+                              <span>Open this book</span>
+                              <ChevronRight size={16} aria-hidden="true" />
+                            </button>
+                            <span className="library-shelf-hint hidden sm:inline">
+                              Click any volume on the shelf · double-click to read
+                            </span>
+                            <span className="library-shelf-hint sm:hidden">
+                              Swipe cover or tap a book below
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="library-shelf-controls-row">
+                        <div className="library-shelf-label">
+                          <span className="library-shelf-led" aria-hidden="true" />
+                          <span>ARCHITECTURAL SHELF · {String(visibleBooks.length).padStart(2, "0")} VOLUMES</span>
+                        </div>
+                        <div className="library-feature-controls" role="group" aria-label="Book shelf controls">
+                          <button
+                            type="button"
+                            aria-label="Switch to grid view"
+                            title="Grid view"
+                            onClick={() => setShelfView("grid")}
+                          >
+                            <LayoutGrid size={15} aria-hidden="true" />
+                          </button>
+                          <button type="button" aria-label="Previous book" onClick={() => moveFeaturedBook(-1)}>
+                            <ChevronLeft size={17} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            className="library-auto-toggle"
+                            aria-pressed={isShelfPaused}
+                            aria-label={isShelfPaused ? "Resume automatic book rotation" : "Pause automatic book rotation"}
+                            onClick={() => setIsShelfPaused((paused) => !paused)}
+                          >
+                            <span aria-hidden="true">{isShelfPaused ? "▶" : "Ⅱ"}</span>
+                            <span>{isShelfPaused ? "Play" : "Auto"}</span>
+                          </button>
+                          <button type="button" aria-label="Next book" onClick={() => moveFeaturedBook(1)}>
+                            <ChevronRight size={17} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Ultra-modern floating architectural bookshelf */}
+                      <div className="library-shelf-unit">
+                        <div className="library-shelf-wall-glow" aria-hidden="true" />
+                        <div ref={shelfTrackRef} className="library-volume-track library-shelf-track" role="group" aria-label="Browse books on shelf">
+                          {visibleBooks.map((book, idx) => {
+                            const isCurrent = book.id === activeFeaturedBookId;
+                            return (
+                              <button
+                                key={book.id}
+                                type="button"
+                                className="library-volume library-shelf-volume"
+                                data-book-id={book.id}
+                                data-active={isCurrent}
+                                aria-pressed={isCurrent}
+                                aria-label={`Show ${book.title} by ${book.author}`}
+                                style={{ "--shelf-index": idx } as CSSProperties}
+                                onClick={(event) => {
+                                  if (isCurrent) {
+                                    selectBook(book, event.currentTarget);
+                                  } else {
+                                    setFeaturedBookId(book.id);
+                                  }
+                                }}
+                                onDoubleClick={(event) => selectBook(book, event.currentTarget)}
+                              >
+                                <span className="library-volume-cover library-shelf-book-cover">
+                                  <img src={book.cover} alt="" loading="lazy" decoding="async" />
+                                  <span className="library-shelf-spine-highlight" aria-hidden="true" />
+                                  <span className="library-shelf-pages-rim" aria-hidden="true" />
+                                </span>
+                                <span className="library-shelf-book-shadow" aria-hidden="true" />
+                                <span className="library-volume-title">{book.title}</span>
+                                <span className="library-volume-author">{book.author}</span>
+                              </button>
+                            );
+                          })}
+                          <div className="library-shelf-bookend hidden md:flex" aria-hidden="true">
+                            <ShelfCactus />
+                          </div>
+                        </div>
+
+                        {/* Beveled floating architectural shelf ledge with LED under-glow */}
+                        <div className="library-shelf-plank" aria-hidden="true">
+                          <span className="library-shelf-plank-top" />
+                          <span className="library-shelf-plank-front" />
+                          <div className="library-shelf-progress">
+                            <span style={{ width: `${((activeBookIndex + 1) / visibleBooks.length) * 100}%` }} />
+                          </div>
+                          <span className="library-shelf-underglow" />
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="library-shelf-controls-row mb-5 border-t-0 pt-0">
+                        <div className="library-shelf-label">
+                          <span className="library-shelf-led" aria-hidden="true" />
+                          <span>ALL SHELVED VOLUMES · {String(visibleBooks.length).padStart(2, "0")}</span>
+                        </div>
+                        <div className="library-feature-controls">
+                          <button
+                            type="button"
+                            onClick={() => setShelfView("shelf")}
+                            className="!px-3"
+                            aria-label="Return to interactive 3D shelf view"
+                          >
+                            <Library size={15} aria-hidden="true" />
+                            <span>3D Shelf</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="library-grid-shelves">
+                        {visibleBooks.map((book, idx) => (
+                          <button
+                            key={book.id}
+                            type="button"
+                            className="library-grid-book"
+                            style={{ "--shelf-index": idx } as CSSProperties}
+                            onClick={(event) => {
+                              setFeaturedBookId(book.id);
+                              selectBook(book, event.currentTarget);
+                            }}
+                          >
+                            <span className="library-grid-book-cover">
+                              <img src={book.cover} alt="" loading="lazy" decoding="async" />
+                              <span className="library-shelf-spine-highlight" aria-hidden="true" />
+                              <span className="library-shelf-pages-rim" aria-hidden="true" />
+                            </span>
+                            <span className="library-grid-book-ledge" aria-hidden="true" />
+                            <span className="library-grid-book-meta">
+                              <span className="library-grid-book-genre">{book.genre}</span>
+                              <span className="library-grid-book-title">{book.title}</span>
+                              <span className="library-grid-book-author">{book.author}</span>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               ) : null}
             </div>
@@ -552,7 +737,7 @@ const Bookshelf = () => {
         {selectedBook && (
           <DialogContent
             id="book-details-pane"
-            className="library-reader-dialog w-[calc(100vw-1.5rem)] max-w-[1120px] gap-0 overflow-y-auto border-0 bg-transparent p-0 text-foreground shadow-none"
+            className="library-reader-dialog z-[100000] w-[calc(100vw-1.5rem)] max-w-[1120px] gap-0 overflow-y-auto border-0 bg-transparent p-0 text-foreground shadow-none"
             style={{
               "--reader-origin-x": `${readerOrigin.x}px`,
               "--reader-origin-y": `${readerOrigin.y}px`,
