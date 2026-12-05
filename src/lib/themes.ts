@@ -36,7 +36,7 @@ export const PORTFOLIO_THEMES: PortfolioTheme[] = [
   {
     id: "cobalt",
     name: "Midnight Cobalt",
-    tagline: "Deep graphite & electric blue",
+    tagline: "Standard matte graphite & cobalt",
     mode: "dark",
     themeColor: "#0c0f15",
     swatches: ["#0c0f15", "#151a24", "#5c85ff"],
@@ -189,8 +189,8 @@ export const PORTFOLIO_THEMES: PortfolioTheme[] = [
   },
 ];
 
-export const DEFAULT_THEME_ID: ThemeId = "cobalt";
-export const THEME_STORAGE_KEY = "theme";
+export const DEFAULT_THEME_ID: ThemeId = "diary";
+export const THEME_STORAGE_KEY = "portfolio-theme";
 
 export const normalizeThemeId = (raw: string | null | undefined): ThemeId => {
   if (!raw) return DEFAULT_THEME_ID;

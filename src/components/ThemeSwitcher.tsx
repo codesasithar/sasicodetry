@@ -124,9 +124,9 @@ const ThemeSwitcher = () => {
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5 text-xs font-semibold leading-tight">
                         <span className="truncate">{theme.name}</span>
-                        {theme.id === "diary" && (
-                          <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-primary">
-                            Handwritten
+                        {theme.id === "cobalt" && (
+                          <span className="shrink-0 rounded-full bg-secondary px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-secondary-foreground">
+                            Standard
                           </span>
                         )}
                       </span>
@@ -178,7 +178,7 @@ const ThemeSwitcher = () => {
                         <span className="truncate">{theme.name}</span>
                         {theme.id === "diary" && (
                           <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-primary">
-                            Handwritten
+                            Default
                           </span>
                         )}
                       </span>

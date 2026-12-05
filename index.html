@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
-    <meta name="theme-color" content="#070b12" />
+    <meta name="theme-color" content="#fcf8ee" />
     <title>Sasithar M | Portfolio</title>
     <meta name="description" content="Mobile App Developer & Software Engineer specializing in Android apps, AR/VR, and API development" />
     <meta property="og:title" content="Sasithar M | Portfolio" />
@@ -17,11 +17,11 @@
     <script>
       (function () {
         try {
-          var raw = localStorage.getItem("theme");
+          var raw = localStorage.getItem("portfolio-theme");
           var map = { dark: "cobalt", light: "daylight" };
           var allowed = { cobalt: 0, emerald: 0, amethyst: 0, amber: 0, daylight: 1, sand: 1, diary: 1 };
           var id = map[raw] || raw;
-          if (!Object.prototype.hasOwnProperty.call(allowed, id)) id = "cobalt";
+          if (!Object.prototype.hasOwnProperty.call(allowed, id)) id = "diary";
           document.documentElement.setAttribute("data-theme", id);
           if (allowed[id]) document.documentElement.classList.add("light");
           else document.documentElement.classList.add("dark");
