@@ -1,5 +1,6 @@
 export type ThemeId =
   | "cobalt"
+  | "matrix"
   | "emerald"
   | "amethyst"
   | "amber"
@@ -53,6 +54,28 @@ export const PORTFOLIO_THEMES: PortfolioTheme[] = [
       trail: "rgba(92, 133, 255, 0.72)",
       spark: "#93c5fd",
       halo: "rgba(92, 133, 255, 0.45)",
+    },
+  },
+  {
+    id: "matrix",
+    name: "Matrix Lens",
+    tagline: "Classic green code rain & glass lens cursor",
+    mode: "dark",
+    themeColor: "#040806",
+    swatches: ["#040806", "#0b1510", "#00ff41"],
+    matrixTrail: "rgba(0, 0, 0, 0.045)",
+    matrixGlyph: "#00ff41",
+    pencil: {
+      barrelLight: "#4ade80",
+      barrelMain: "#00ff41",
+      barrelDark: "#15803d",
+      ferrule: "#d1fae5",
+      eraser: "#34d399",
+      wood: "#d9f99d",
+      tip: "#00ff41",
+      trail: "rgba(0, 255, 65, 0.72)",
+      spark: "#00ff41",
+      halo: "rgba(0, 255, 65, 0.45)",
     },
   },
   {

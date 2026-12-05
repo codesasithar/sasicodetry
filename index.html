@@ -19,7 +19,7 @@
         try {
           var raw = localStorage.getItem("portfolio-theme");
           var map = { dark: "cobalt", light: "daylight" };
-          var allowed = { cobalt: 0, emerald: 0, amethyst: 0, amber: 0, daylight: 1, sand: 1, diary: 1 };
+          var allowed = { cobalt: 0, matrix: 0, emerald: 0, amethyst: 0, amber: 0, daylight: 1, sand: 1, diary: 1 };
           var id = map[raw] || raw;
           if (!Object.prototype.hasOwnProperty.call(allowed, id)) id = "diary";
           document.documentElement.setAttribute("data-theme", id);

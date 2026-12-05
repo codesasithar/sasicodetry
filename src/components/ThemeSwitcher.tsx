@@ -129,6 +129,11 @@ const ThemeSwitcher = () => {
                             Standard
                           </span>
                         )}
+                        {theme.id === "matrix" && (
+                          <span className="shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-primary">
+                            Lens
+                          </span>
+                        )}
                       </span>
                       <span className="block truncate text-[11px] leading-tight text-muted-foreground">
                         {theme.tagline}

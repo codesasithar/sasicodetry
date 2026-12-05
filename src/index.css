@@ -5426,6 +5426,52 @@
   --sidebar-ring: 224 68% 49%;
 }
 
+/* Matrix Lens (classic green code rain + liquid-glass magnifying lens cursor) */
+:root[data-theme="matrix"] {
+  --palette-deep-space: 140 35% 3%;
+  --palette-royal-blue: 135 100% 45%;
+  --palette-sky-focus: 135 100% 52%;
+  --palette-cloud: 135 40% 94%;
+  --palette-mist: 135 20% 72%;
+  --palette-slate: 135 14% 46%;
+  --palette-steel: 135 24% 18%;
+  --palette-charcoal: 140 30% 6%;
+
+  --background: 140 35% 3%;
+  --foreground: 135 35% 93%;
+  --card: 140 28% 7%;
+  --card-foreground: 135 35% 93%;
+  --card-hover: 140 24% 11%;
+  --popover: 140 28% 7%;
+  --popover-foreground: 135 35% 93%;
+  --primary: 135 95% 50%;
+  --primary-foreground: 140 50% 4%;
+  --primary-glow: 135 100% 62%;
+  --primary-dark: 135 88% 36%;
+  --secondary: 140 22% 12%;
+  --secondary-foreground: 135 35% 93%;
+  --muted: 140 22% 12%;
+  --muted-foreground: 135 16% 68%;
+  --accent: 140 28% 15%;
+  --accent-foreground: 135 35% 93%;
+  --border: 135 25% 18%;
+  --input: 140 26% 9%;
+  --ring: 135 95% 50%;
+  --sidebar-background: 140 30% 6%;
+  --sidebar-foreground: 135 35% 93%;
+  --sidebar-primary: 135 95% 50%;
+  --sidebar-primary-foreground: 140 50% 4%;
+  --sidebar-accent: 140 22% 12%;
+  --sidebar-accent-foreground: 135 35% 93%;
+  --sidebar-border: 135 25% 18%;
+  --sidebar-ring: 135 95% 50%;
+}
+
+:root[data-theme="matrix"] section:not(#home),
+:root[data-theme="matrix"] .bg-background {
+  background-color: hsl(140 35% 3% / 0.72) !important;
+}
+
 /* Aurora Emerald (dark) */
 :root[data-theme="emerald"] {
   --palette-deep-space: 158 44% 5%;
