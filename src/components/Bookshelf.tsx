@@ -232,6 +232,13 @@ const Bookshelf = () => {
   const shelfTrackRef = useRef<HTMLDivElement>(null);
   const featuredCoverRef = useRef<HTMLButtonElement>(null);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const isProgrammaticScrollRef = useRef(false);
+  const dragStateRef = useRef<{ active: boolean; startX: number; scrollLeft: number; moved: boolean }>({
+    active: false,
+    startX: 0,
+    scrollLeft: 0,
+    moved: false,
+  });
   const [readerOrigin, setReaderOrigin] = useState({ x: 0, y: 0, scaleX: 0.25, scaleY: 0.35 });
   const readerSpreadRef = useRef<HTMLDivElement>(null);
   const readerSourceRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
@@ -313,18 +320,139 @@ const Bookshelf = () => {
     }
   };
 
+  // Smoothly scroll the selected volume to the center of the 3D shelf
   useEffect(() => {
-    if (!activeFeaturedBookId) return;
-    const selectedVolume = Array.from(shelfTrackRef.current?.querySelectorAll<HTMLElement>("[data-book-id]") ?? [])
-      .find((volume) => volume.dataset.bookId === activeFeaturedBookId);
+    if (!activeFeaturedBookId || shelfView !== "shelf") return;
     const shelf = shelfTrackRef.current;
-    if (!selectedVolume || !shelf) return;
+    if (!shelf) return;
+    const selectedVolume = Array.from(shelf.querySelectorAll<HTMLElement>("[data-book-id]"))
+      .find((volume) => volume.dataset.bookId === activeFeaturedBookId);
+    if (!selectedVolume) return;
     const volumeOffset = selectedVolume.getBoundingClientRect().left - shelf.getBoundingClientRect().left + shelf.scrollLeft;
+    const targetLeft = volumeOffset - (shelf.clientWidth - selectedVolume.offsetWidth) / 2;
+    if (Math.abs(shelf.scrollLeft - targetLeft) < 4) return;
+    isProgrammaticScrollRef.current = true;
     shelf.scrollTo({
-      left: volumeOffset - (shelf.clientWidth - selectedVolume.offsetWidth) / 2,
+      left: targetLeft,
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
-  }, [activeFeaturedBookId]);
+    const timer = window.setTimeout(() => {
+      isProgrammaticScrollRef.current = false;
+    }, 520);
+    return () => window.clearTimeout(timer);
+  }, [activeFeaturedBookId, shelfView]);
+
+  // Real-time 3D interactive Cover-Flow scroll physics + center-book sync
+  useEffect(() => {
+    if (shelfView !== "shelf") return;
+    const shelf = shelfTrackRef.current;
+    if (!shelf) return;
+
+    let frame = 0;
+    let settleTimer = 0;
+
+    const update3DCurve = () => {
+      frame = 0;
+      const shelfRect = shelf.getBoundingClientRect();
+      const centerX = shelfRect.left + shelfRect.width / 2;
+      const halfSpan = Math.max(shelfRect.width * 0.45, 160);
+      const items = Array.from(shelf.querySelectorAll<HTMLElement>("[data-book-id]"));
+
+      let closestId = "";
+      let closestAbs = Number.POSITIVE_INFINITY;
+
+      for (const item of items) {
+        const rect = item.getBoundingClientRect();
+        const itemCenter = rect.left + rect.width / 2;
+        const rawOffset = (itemCenter - centerX) / halfSpan;
+        const clamped = Math.max(-2.4, Math.min(2.4, rawOffset));
+        const abs = Math.abs(clamped);
+
+        item.style.setProperty("--book-offset", clamped.toFixed(3));
+        item.style.setProperty("--book-abs", abs.toFixed(3));
+        item.style.zIndex = String(Math.max(1, Math.round(12 - abs * 4)));
+
+        if (abs < closestAbs) {
+          closestAbs = abs;
+          closestId = item.dataset.bookId ?? "";
+        }
+      }
+
+      return closestId;
+    };
+
+    const scheduleCurve = (syncActive: boolean) => {
+      if (!frame) {
+        frame = window.requestAnimationFrame(() => {
+          const centeredId = update3DCurve();
+          if (syncActive && !isProgrammaticScrollRef.current && centeredId) {
+            window.clearTimeout(settleTimer);
+            settleTimer = window.setTimeout(() => {
+              setFeaturedBookId((current) => (current === centeredId ? current : centeredId));
+            }, 140);
+          }
+        });
+      }
+    };
+
+    const onScroll = () => scheduleCurve(true);
+    const onResize = () => scheduleCurve(false);
+
+    // Desktop mouse wheel gently scrubs the 3D shelf horizontally when hovering over it
+    const onWheel = (event: WheelEvent) => {
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      if (shelf.scrollWidth <= shelf.clientWidth + 8) return;
+      const atLeftEdge = shelf.scrollLeft <= 1 && event.deltaY < 0;
+      const atRightEdge = shelf.scrollLeft + shelf.clientWidth >= shelf.scrollWidth - 2 && event.deltaY > 0;
+      if (atLeftEdge || atRightEdge) return;
+      event.preventDefault();
+      shelf.scrollLeft += event.deltaY * 1.1;
+    };
+
+    scheduleCurve(false);
+    shelf.addEventListener("scroll", onScroll, { passive: true });
+    shelf.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("resize", onResize, { passive: true });
+
+    return () => {
+      shelf.removeEventListener("scroll", onScroll);
+      shelf.removeEventListener("wheel", onWheel);
+      window.removeEventListener("resize", onResize);
+      if (frame) window.cancelAnimationFrame(frame);
+      window.clearTimeout(settleTimer);
+    };
+  }, [shelfView, visibleBookIds]);
+
+  const handleShelfPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse") return;
+    const shelf = shelfTrackRef.current;
+    if (!shelf) return;
+    dragStateRef.current = {
+      active: true,
+      startX: event.clientX,
+      scrollLeft: shelf.scrollLeft,
+      moved: false,
+    };
+    shelf.dataset.dragging = "true";
+  };
+
+  const handleShelfPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current.active) return;
+    const shelf = shelfTrackRef.current;
+    if (!shelf) return;
+    const dx = event.clientX - dragStateRef.current.startX;
+    if (Math.abs(dx) > 6) dragStateRef.current.moved = true;
+    shelf.scrollLeft = dragStateRef.current.scrollLeft - dx * 1.25;
+  };
+
+  const endShelfDrag = () => {
+    const shelf = shelfTrackRef.current;
+    dragStateRef.current.active = false;
+    if (shelf) delete shelf.dataset.dragging;
+    window.setTimeout(() => {
+      dragStateRef.current.moved = false;
+    }, 60);
+  };
 
   const moveFeaturedBook = (offset: number) => {
     if (!visibleBooks.length) return;
@@ -578,10 +706,10 @@ const Bookshelf = () => {
                               <ChevronRight size={16} aria-hidden="true" />
                             </button>
                             <span className="library-shelf-hint hidden sm:inline">
-                              Click any volume on the shelf · double-click to read
+                              Scroll or drag the 3D shelf · hover a book to peek inside
                             </span>
                             <span className="library-shelf-hint sm:hidden">
-                              Swipe cover or tap a book below
+                              Swipe the 3D shelf · tap center book to open
                             </span>
                           </div>
                         </div>
@@ -620,10 +748,20 @@ const Bookshelf = () => {
                         </div>
                       </div>
 
-                      {/* Ultra-modern floating architectural bookshelf */}
+                      {/* Ultra-modern interactive 3D Cover-Flow architectural bookshelf */}
                       <div className="library-shelf-unit">
                         <div className="library-shelf-wall-glow" aria-hidden="true" />
-                        <div ref={shelfTrackRef} className="library-volume-track library-shelf-track" role="group" aria-label="Browse books on shelf">
+                        <div
+                          ref={shelfTrackRef}
+                          className="library-volume-track library-shelf-track library-3d-scroll-track"
+                          role="group"
+                          aria-label="Browse books on interactive 3D shelf"
+                          onPointerDown={handleShelfPointerDown}
+                          onPointerMove={handleShelfPointerMove}
+                          onPointerUp={endShelfDrag}
+                          onPointerCancel={endShelfDrag}
+                          onPointerLeave={endShelfDrag}
+                        >
                           {visibleBooks.map((book, idx) => {
                             const isCurrent = book.id === activeFeaturedBookId;
                             return (
@@ -637,17 +775,25 @@ const Bookshelf = () => {
                                 aria-label={`Show ${book.title} by ${book.author}`}
                                 style={{ "--shelf-index": idx } as CSSProperties}
                                 onClick={(event) => {
+                                  if (dragStateRef.current.moved) return;
                                   if (isCurrent) {
                                     selectBook(book, event.currentTarget);
                                   } else {
                                     setFeaturedBookId(book.id);
                                   }
                                 }}
-                                onDoubleClick={(event) => selectBook(book, event.currentTarget)}
+                                onDoubleClick={(event) => {
+                                  if (dragStateRef.current.moved) return;
+                                  selectBook(book, event.currentTarget);
+                                }}
                               >
                                 <span className="library-volume-cover library-shelf-book-cover">
-                                  <img src={book.cover} alt="" loading="lazy" decoding="async" />
-                                  <span className="library-shelf-spine-highlight" aria-hidden="true" />
+                                  <span className="library-book-inner-page" aria-hidden="true" />
+                                  <span className="library-book-front-jacket">
+                                    <img src={book.cover} alt="" loading="lazy" decoding="async" draggable={false} />
+                                    <span className="library-shelf-spine-highlight" aria-hidden="true" />
+                                    <span className="library-book-sheen" aria-hidden="true" />
+                                  </span>
                                   <span className="library-shelf-pages-rim" aria-hidden="true" />
                                 </span>
                                 <span className="library-shelf-book-shadow" aria-hidden="true" />
@@ -705,8 +851,12 @@ const Bookshelf = () => {
                             }}
                           >
                             <span className="library-grid-book-cover">
-                              <img src={book.cover} alt="" loading="lazy" decoding="async" />
-                              <span className="library-shelf-spine-highlight" aria-hidden="true" />
+                              <span className="library-book-inner-page" aria-hidden="true" />
+                              <span className="library-book-front-jacket">
+                                <img src={book.cover} alt="" loading="lazy" decoding="async" />
+                                <span className="library-shelf-spine-highlight" aria-hidden="true" />
+                                <span className="library-book-sheen" aria-hidden="true" />
+                              </span>
                               <span className="library-shelf-pages-rim" aria-hidden="true" />
                             </span>
                             <span className="library-grid-book-ledge" aria-hidden="true" />
