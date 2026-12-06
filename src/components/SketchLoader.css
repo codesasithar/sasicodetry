@@ -1,0 +1,947 @@
+/* ==========================================================================
+   Hand-Drawn Sketchbook Loading Screen (Desktop Studio Spread & Mobile Pad)
+   ========================================================================== */
+
+.sketch-loader {
+  /* Default: Sketchbook Diary (warm cream notebook paper + graphite + coral) */
+  --sketch-bg: #fcf8ee;
+  --sketch-bg-glow: rgba(255, 250, 232, 0.72);
+  --sketch-sheet-bg: rgba(255, 253, 245, 0.94);
+  --sketch-rule-line: rgba(102, 152, 208, 0.17);
+  --sketch-margin-line: rgba(214, 84, 72, 0.34);
+  --sketch-margin-echo: rgba(214, 84, 72, 0.14);
+  --sketch-hole-fill: #ebe2ce;
+  --sketch-hole-border: rgba(68, 56, 44, 0.28);
+  --sketch-ink: #2c2824;
+  --sketch-ink-soft: rgba(44, 40, 36, 0.56);
+  --sketch-ink-faint: rgba(44, 40, 36, 0.2);
+  --sketch-accent: #c44b37;
+  --sketch-accent2: #2f62a8;
+  --sketch-highlighter: rgba(248, 214, 92, 0.56);
+  --sketch-bar-wash: rgba(248, 214, 92, 0.36);
+  --sketch-wash-yellow: #f7d86b;
+  --sketch-wash-coral: #ee8c78;
+  --sketch-wash-blue: #8cb7e8;
+  --sketch-tape: rgba(243, 224, 168, 0.72);
+  --sketch-tape-border: rgba(182, 152, 92, 0.28);
+  --sketch-shadow: rgba(42, 34, 24, 0.22);
+
+  /* Wooden #2 pencil palette */
+  --sketch-pencil-barrel-light: #fde068;
+  --sketch-pencil-barrel: #f3c64f;
+  --sketch-pencil-barrel-dark: #c9921a;
+  --sketch-pencil-ferrule: #d8c6a6;
+  --sketch-pencil-eraser: #f29191;
+  --sketch-pencil-wood: #ecc89b;
+  --sketch-pencil-tip: #2c2a29;
+  --sketch-pencil-outline: #2b2622;
+
+  isolation: isolate;
+  color: var(--sketch-ink);
+  background-color: var(--sketch-bg);
+  font-family: "Patrick Hand", "Work Sans", cursive, sans-serif;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Paper (Daylight) theme adaptation */
+:root[data-theme="daylight"] .sketch-loader {
+  --sketch-bg: #f6f9fd;
+  --sketch-bg-glow: rgba(255, 255, 255, 0.85);
+  --sketch-sheet-bg: rgba(255, 255, 255, 0.96);
+  --sketch-rule-line: rgba(40, 84, 208, 0.11);
+  --sketch-margin-line: rgba(40, 84, 208, 0.24);
+  --sketch-margin-echo: rgba(40, 84, 208, 0.1);
+  --sketch-hole-fill: #e3ebf6;
+  --sketch-hole-border: rgba(30, 50, 90, 0.22);
+  --sketch-ink: #1d273b;
+  --sketch-ink-soft: rgba(29, 39, 59, 0.56);
+  --sketch-ink-faint: rgba(29, 39, 59, 0.18);
+  --sketch-accent: #2854d0;
+  --sketch-accent2: #d95d47;
+  --sketch-highlighter: rgba(147, 197, 253, 0.45);
+  --sketch-bar-wash: rgba(147, 197, 253, 0.34);
+  --sketch-wash-yellow: #fde07a;
+  --sketch-wash-coral: #fca5a5;
+  --sketch-wash-blue: #93c5fd;
+  --sketch-tape: rgba(203, 219, 245, 0.65);
+  --sketch-tape-border: rgba(88, 122, 185, 0.25);
+  --sketch-shadow: rgba(20, 35, 70, 0.16);
+  --sketch-pencil-barrel-light: #6ea8ff;
+  --sketch-pencil-barrel: #2f5fd6;
+  --sketch-pencil-barrel-dark: #1d3c94;
+  --sketch-pencil-ferrule: #cbd5e1;
+  --sketch-pencil-eraser: #fda4af;
+  --sketch-pencil-tip: #1e3a8a;
+  --sketch-pencil-outline: #1b2538;
+}
+
+/* Midnight Cobalt dark drafting sketchbook adaptation */
+:root[data-theme="cobalt"] .sketch-loader {
+  --sketch-bg: #0c1018;
+  --sketch-bg-glow: rgba(92, 133, 255, 0.08);
+  --sketch-sheet-bg: rgba(19, 24, 36, 0.92);
+  --sketch-rule-line: rgba(140, 174, 255, 0.1);
+  --sketch-margin-line: rgba(92, 133, 255, 0.34);
+  --sketch-margin-echo: rgba(92, 133, 255, 0.14);
+  --sketch-hole-fill: #070a10;
+  --sketch-hole-border: rgba(164, 190, 255, 0.26);
+  --sketch-ink: #eaf0fc;
+  --sketch-ink-soft: rgba(234, 240, 252, 0.62);
+  --sketch-ink-faint: rgba(234, 240, 252, 0.2);
+  --sketch-accent: #7ea3ff;
+  --sketch-accent2: #f7c55f;
+  --sketch-highlighter: rgba(92, 133, 255, 0.34);
+  --sketch-bar-wash: rgba(92, 133, 255, 0.22);
+  --sketch-wash-yellow: rgba(250, 204, 96, 0.55);
+  --sketch-wash-coral: rgba(244, 132, 118, 0.52);
+  --sketch-wash-blue: rgba(92, 133, 255, 0.45);
+  --sketch-tape: rgba(92, 133, 255, 0.22);
+  --sketch-tape-border: rgba(140, 174, 255, 0.32);
+  --sketch-shadow: rgba(0, 0, 0, 0.55);
+  --sketch-pencil-barrel-light: #8aa8ff;
+  --sketch-pencil-barrel: #5c85ff;
+  --sketch-pencil-barrel-dark: #3252c4;
+  --sketch-pencil-ferrule: #cbd5e1;
+  --sketch-pencil-eraser: #f472b6;
+  --sketch-pencil-wood: #e7be8f;
+  --sketch-pencil-tip: #c7d9ff;
+  --sketch-pencil-outline: #0a0e17;
+}
+
+/* Matrix dark chalk/blueprint sketchbook adaptation */
+:root[data-theme="matrix"] .sketch-loader {
+  --sketch-bg: #070b10;
+  --sketch-bg-glow: rgba(0, 255, 96, 0.06);
+  --sketch-sheet-bg: rgba(11, 18, 26, 0.92);
+  --sketch-rule-line: rgba(74, 222, 128, 0.11);
+  --sketch-margin-line: rgba(74, 222, 128, 0.32);
+  --sketch-margin-echo: rgba(74, 222, 128, 0.14);
+  --sketch-hole-fill: #04070a;
+  --sketch-hole-border: rgba(110, 231, 183, 0.26);
+  --sketch-ink: #e7f6ee;
+  --sketch-ink-soft: rgba(231, 246, 238, 0.62);
+  --sketch-ink-faint: rgba(231, 246, 238, 0.2);
+  --sketch-accent: #4ade80;
+  --sketch-accent2: #6ea8ff;
+  --sketch-highlighter: rgba(74, 222, 128, 0.26);
+  --sketch-bar-wash: rgba(74, 222, 128, 0.2);
+  --sketch-wash-yellow: rgba(250, 204, 96, 0.45);
+  --sketch-wash-coral: rgba(74, 222, 128, 0.42);
+  --sketch-wash-blue: rgba(92, 133, 255, 0.4);
+  --sketch-tape: rgba(74, 222, 128, 0.2);
+  --sketch-tape-border: rgba(110, 231, 183, 0.3);
+  --sketch-shadow: rgba(0, 0, 0, 0.6);
+  --sketch-pencil-barrel-light: #8aa8ff;
+  --sketch-pencil-barrel: #5c85ff;
+  --sketch-pencil-barrel-dark: #3252c4;
+  --sketch-pencil-ferrule: #cbd5e1;
+  --sketch-pencil-eraser: #f472b6;
+  --sketch-pencil-wood: #e7be8f;
+  --sketch-pencil-tip: #86efac;
+  --sketch-pencil-outline: #060a0e;
+}
+
+/* Ruled sketchbook paper texture background */
+.sketch-loader-paper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, var(--sketch-bg-glow), transparent 68%),
+    repeating-linear-gradient(
+      180deg,
+      transparent 0 30px,
+      var(--sketch-rule-line) 30px 31px
+    );
+}
+
+/* Subtle dot-paper warmth overlay */
+.sketch-loader-paper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(var(--sketch-ink-faint) 0.65px, transparent 0.65px);
+  background-size: 24px 24px;
+  opacity: 0.28;
+}
+
+/* ==========================================================================
+   SHARED SVG STROKE & ANIMATION STYLES
+   ========================================================================== */
+
+.sketch-scene-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.sketch-stroke-ink {
+  stroke: var(--sketch-ink);
+}
+
+.sketch-stroke-soft {
+  stroke: var(--sketch-ink-soft);
+}
+
+.sketch-stroke-accent {
+  stroke: var(--sketch-accent);
+}
+
+.sketch-stroke-accent2 {
+  stroke: var(--sketch-accent2);
+}
+
+.sketch-stroke-hatch {
+  stroke: var(--sketch-ink-soft);
+  opacity: 0.65;
+}
+
+.sketch-hand-caption {
+  fill: var(--sketch-ink-soft);
+  font-family: "Caveat", "Patrick Hand", cursive;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.sketch-pencil-actor {
+  will-change: transform;
+}
+
+.sketch-loader-highlight {
+  position: relative;
+  display: inline-block;
+  font-style: normal;
+  color: var(--sketch-accent);
+  padding-inline: 0.14em;
+  z-index: 1;
+}
+
+.sketch-loader-highlight-wash {
+  position: absolute;
+  left: -0.06em;
+  right: -0.08em;
+  bottom: 0.09em;
+  height: 0.44em;
+  border-radius: 0.35em 0.18em 0.4em 0.22em;
+  background: var(--sketch-highlighter);
+  transform-origin: left center;
+  transform: scaleX(0);
+  z-index: -1;
+}
+
+.sketch-loader-underline {
+  position: absolute;
+  left: -0.06em;
+  right: -0.06em;
+  bottom: -0.14em;
+  width: calc(100% + 0.12em);
+  height: 0.24em;
+  color: var(--sketch-accent);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sketch-loader-skip {
+  border: 1.5px dashed var(--sketch-ink-soft);
+  border-radius: 0.9rem 0.45rem 0.95rem 0.5rem / 0.5rem 0.9rem 0.45rem 0.85rem;
+  background: transparent;
+  color: var(--sketch-ink-soft);
+  font-family: "Caveat", "Patrick Hand", cursive;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0.34rem 0.78rem;
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, transform 160ms ease, background-color 160ms ease;
+}
+
+.sketch-loader-skip:hover,
+.sketch-loader-skip:focus-visible {
+  color: var(--sketch-accent);
+  border-color: var(--sketch-accent);
+  background: var(--sketch-sheet-bg);
+  transform: translate(-1px, -1px) rotate(-1deg);
+  outline: none;
+}
+
+/* ==========================================================================
+   DESKTOP STUDIO SKETCHBOOK SPREAD
+   ========================================================================== */
+
+.sketch-loader-margin-rule {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: clamp(3rem, 5.6vw, 5.2rem);
+  width: 1.5px;
+  background: var(--sketch-margin-line);
+  box-shadow: 4px 0 0 var(--sketch-margin-echo);
+  pointer-events: none;
+}
+
+.sketch-loader-binder {
+  position: absolute;
+  top: 17vh;
+  bottom: 17vh;
+  left: clamp(0.95rem, 2vw, 1.85rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.sketch-loader-binder span {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--sketch-hole-border);
+  background: var(--sketch-hole-fill);
+  box-shadow: inset 1.5px 2px 3px var(--sketch-shadow);
+}
+
+.sketch-loader-shell {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 84rem);
+  height: 100svh;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin-inline: auto;
+  padding: clamp(1rem, 2.2vh, 2.1rem) clamp(2rem, 5.5vw, 5rem) clamp(1rem, 2vh, 1.8rem)
+    clamp(4.6rem, 7.8vw, 7.8rem);
+}
+
+.sketch-loader-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1.5px dashed var(--sketch-ink-faint);
+}
+
+.sketch-loader-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.sketch-loader-monogram {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.85rem;
+  height: 2.85rem;
+  color: var(--sketch-ink);
+}
+
+.sketch-loader-monogram svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sketch-loader-monogram b {
+  font-family: "Caveat", cursive;
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--sketch-accent);
+  transform: translateY(-1px) rotate(-4deg);
+}
+
+.sketch-loader-brand-copy {
+  display: grid;
+  gap: 0.05rem;
+}
+
+.sketch-loader-brand-copy strong {
+  font-family: "Caveat", cursive;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 0.95;
+  color: var(--sketch-ink);
+}
+
+.sketch-loader-brand-copy > span {
+  font-size: 0.9rem;
+  color: var(--sketch-ink-soft);
+  letter-spacing: 0.04em;
+}
+
+.sketch-loader-header-right {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+}
+
+.sketch-loader-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.98rem;
+  color: var(--sketch-ink-soft);
+}
+
+.sketch-loader-live svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  color: var(--sketch-accent);
+  animation: sketch-star-wiggle 2.4s ease-in-out infinite;
+}
+
+.sketch-loader-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  align-items: center;
+  gap: clamp(1.75rem, 4.2vw, 4rem);
+  padding-block: clamp(0.65rem, 1.8vh, 1.45rem);
+}
+
+.sketch-loader-copy {
+  max-width: 34rem;
+  animation: sketch-fade-up 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sketch-loader-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0 0 1.1rem;
+  font-size: 1.08rem;
+  color: var(--sketch-ink-soft);
+  letter-spacing: 0.03em;
+}
+
+.sketch-loader-kicker-ring {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1.6px solid var(--sketch-accent);
+  border-radius: 54% 46% 58% 42% / 44% 56% 46% 54%;
+  color: var(--sketch-accent);
+  font-family: "Caveat", cursive;
+  font-size: 1.1rem;
+  font-weight: 700;
+  transform: rotate(-5deg);
+}
+
+:root[data-theme] .sketch-loader h1.sketch-loader-heading,
+.sketch-loader h1.sketch-loader-heading {
+  margin: 0;
+  font-family: "Caveat", "Patrick Hand", cursive !important;
+  font-size: clamp(3.15rem, 4.9vw, 5rem) !important;
+  font-weight: 700;
+  line-height: 0.95 !important;
+  letter-spacing: -0.01em;
+  color: var(--sketch-ink);
+}
+
+.sketch-loader-description {
+  max-width: 27rem;
+  margin: 1rem 0 0;
+  font-size: clamp(1.02rem, 1.25vw, 1.18rem);
+  line-height: 1.5;
+  color: var(--sketch-ink-soft);
+}
+
+.sketch-loader-checklist {
+  list-style: none;
+  margin: 1.15rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.sketch-loader-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.08rem;
+  color: var(--sketch-ink-soft);
+  transition: color 240ms ease;
+}
+
+.sketch-loader-checklist li.is-checked {
+  color: var(--sketch-ink);
+}
+
+.sketch-check-box {
+  display: inline-flex;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--sketch-ink-soft);
+  flex: 0 0 auto;
+}
+
+.sketch-check-box svg {
+  width: 100%;
+  height: 100%;
+}
+
+.sketch-check-tick {
+  stroke: var(--sketch-accent);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sketch-loader-checklist li.is-checked .sketch-check-tick {
+  stroke-dashoffset: 0;
+}
+
+/* Right column: taped artist sketchbook sheet */
+.sketch-loader-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sketch-loader-sheet {
+  position: relative;
+  width: min(100%, 32.5rem);
+  padding: clamp(0.75rem, 1.4vw, 1.15rem) clamp(0.75rem, 1.4vw, 1.15rem) 1.55rem;
+  border: 1.75px solid var(--sketch-ink-soft);
+  border-radius: 1.25rem 0.6rem 1.35rem 0.7rem / 0.65rem 1.25rem 0.6rem 1.2rem;
+  background: var(--sketch-sheet-bg);
+  box-shadow:
+    6px 8px 0 var(--sketch-shadow),
+    0 18px 42px rgba(0, 0, 0, 0.05);
+  transform: rotate(-1.1deg);
+  animation: sketch-sheet-arrive 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.sketch-tape {
+  position: absolute;
+  top: -0.62rem;
+  width: 4.1rem;
+  height: 1.25rem;
+  background: var(--sketch-tape);
+  border: 1px solid var(--sketch-tape-border);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.sketch-tape-left {
+  left: 1.5rem;
+  transform: rotate(-11deg);
+}
+
+.sketch-tape-right {
+  right: 1.6rem;
+  transform: rotate(9deg);
+}
+
+.sketch-sheet-caption {
+  position: absolute;
+  right: 1.2rem;
+  bottom: 0.42rem;
+  font-family: "Caveat", cursive;
+  font-size: 1.05rem;
+  color: var(--sketch-ink-soft);
+  transform: rotate(-1deg);
+}
+
+/* Desktop Footer & Hand-Drawn Cross-Hatched Progress Bar */
+.sketch-loader-footer {
+  padding-top: 0.95rem;
+  border-top: 1.5px dashed var(--sketch-ink-faint);
+}
+
+.sketch-loader-progress-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.sketch-loader-stage-label {
+  font-family: "Caveat", "Patrick Hand", cursive;
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--sketch-ink);
+}
+
+.sketch-loader-percent {
+  font-family: "Caveat", cursive;
+  font-size: 1.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--sketch-ink);
+}
+
+.sketch-loader-percent small {
+  padding-left: 0.08rem;
+  font-size: 1.15rem;
+  color: var(--sketch-accent);
+}
+
+.sketch-loader-bar-wrap {
+  width: 100%;
+  height: 1.35rem;
+}
+
+.sketch-loader-bar-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sketch-loader-footer-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.55rem;
+  font-size: 0.94rem;
+  color: var(--sketch-ink-soft);
+}
+
+/* ==========================================================================
+   MOBILE POCKET SPIRAL SKETCHPAD (< 768px)
+   ========================================================================== */
+
+.sketch-mobile-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100svh;
+  height: 100dvh;
+  padding: 0 1.2rem max(1.15rem, env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+
+.sketch-mobile-spiral {
+  width: calc(100% + 1.2rem);
+  margin-inline: -0.6rem;
+  height: 2.15rem;
+  flex: 0 0 auto;
+  padding-top: env(safe-area-inset-top);
+}
+
+.sketch-mobile-spiral svg {
+  display: block;
+  width: 100%;
+  height: 2.1rem;
+}
+
+.sketch-mobile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0 0.65rem;
+  border-bottom: 1.5px dashed var(--sketch-ink-faint);
+  flex: 0 0 auto;
+}
+
+.sketch-mobile-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.sketch-mobile-stamp {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1.8px solid var(--sketch-ink);
+  border-radius: 56% 44% 52% 48% / 46% 54% 46% 54%;
+  font-family: "Caveat", cursive;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--sketch-accent);
+  background: var(--sketch-sheet-bg);
+  transform: rotate(-5deg);
+}
+
+.sketch-mobile-brand-text {
+  display: grid;
+  line-height: 1.05;
+}
+
+.sketch-mobile-brand-text strong {
+  font-family: "Caveat", cursive;
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: var(--sketch-ink);
+}
+
+.sketch-mobile-brand-text > span {
+  font-size: 0.78rem;
+  color: var(--sketch-ink-soft);
+}
+
+.sketch-mobile-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.sketch-mobile-page {
+  font-family: "Caveat", cursive;
+  font-size: 1.05rem;
+  color: var(--sketch-ink-soft);
+}
+
+.sketch-mobile-skip {
+  font-size: 1.02rem;
+  padding: 0.28rem 0.65rem;
+}
+
+.sketch-mobile-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding-block: 0.5rem;
+}
+
+.sketch-mobile-art-frame {
+  position: relative;
+  width: min(88vw, 20.5rem);
+  max-height: 44dvh;
+  padding: 0.65rem 0.6rem 0.45rem;
+  border: 1.6px solid var(--sketch-ink-soft);
+  border-radius: 1.1rem 0.55rem 1.2rem 0.65rem / 0.6rem 1.15rem 0.55rem 1.1rem;
+  background: var(--sketch-sheet-bg);
+  box-shadow: 4px 5px 0 var(--sketch-shadow);
+  transform: rotate(-0.8deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sketch-mobile-art-frame .sketch-scene-mobile {
+  max-height: 100%;
+  width: 100%;
+}
+
+.sketch-mobile-copy {
+  text-align: center;
+  padding-inline: 0.4rem;
+}
+
+:root[data-theme] .sketch-loader h1.sketch-mobile-heading,
+.sketch-loader h1.sketch-mobile-heading {
+  margin: 0;
+  font-family: "Caveat", "Patrick Hand", cursive !important;
+  font-size: clamp(2.45rem, 10.5vw, 3.35rem) !important;
+  font-weight: 700;
+  line-height: 1 !important;
+  color: var(--sketch-ink);
+}
+
+.sketch-mobile-stage-note {
+  margin: 0.48rem 0 0;
+  font-size: 1.04rem;
+  color: var(--sketch-ink-soft);
+}
+
+.sketch-mobile-footer {
+  flex: 0 0 auto;
+  padding-top: 0.7rem;
+  border-top: 1.5px dashed var(--sketch-ink-faint);
+}
+
+.sketch-mobile-progress-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+  font-size: 0.92rem;
+  color: var(--sketch-ink-soft);
+}
+
+.sketch-mobile-percent {
+  font-family: "Caveat", cursive;
+  font-size: 1.65rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--sketch-ink);
+}
+
+.sketch-mobile-percent small {
+  color: var(--sketch-accent);
+  font-size: 1.05rem;
+  padding-left: 0.08rem;
+}
+
+.sketch-mobile-wave-bar {
+  width: 100%;
+  height: 1.5rem;
+}
+
+.sketch-mobile-wave-bar svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sketch-mobile-footer-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  color: var(--sketch-ink-soft);
+  padding-right: 1.6rem;
+}
+
+/* Folded paper dog-ear corner at bottom-right of mobile notepad */
+.sketch-mobile-dogear {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 2.1rem;
+  height: 2.1rem;
+  background: linear-gradient(
+    135deg,
+    var(--sketch-sheet-bg) 48%,
+    var(--sketch-hole-border) 50%,
+    var(--sketch-hole-fill) 53%
+  );
+  border-top-left-radius: 0.35rem;
+  box-shadow: -2px -2px 6px var(--sketch-shadow);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   PAGE-LIFT EXIT TRANSITION & KEYFRAMES
+   ========================================================================== */
+
+.sketch-loader-exit {
+  pointer-events: none;
+  transform-origin: top left;
+  animation: sketch-page-lift 520ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+}
+
+@keyframes sketch-page-lift {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-2.4rem) rotate(-1.2deg);
+    visibility: hidden;
+  }
+}
+
+@keyframes sketch-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.85rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sketch-sheet-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.9rem) rotate(-3.2deg) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(-1.1deg) scale(1);
+  }
+}
+
+@keyframes sketch-star-wiggle {
+  0%, 100% {
+    transform: rotate(-8deg) scale(0.94);
+    opacity: 0.72;
+  }
+  50% {
+    transform: rotate(10deg) scale(1.1);
+    opacity: 1;
+  }
+}
+
+/* Compact desktop heights (short laptops) */
+@media (max-height: 700px) and (min-width: 768px) {
+  .sketch-loader-shell {
+    padding-block: 1rem;
+  }
+
+  .sketch-loader-main {
+    padding-block: 0.6rem;
+  }
+
+  :root[data-theme] .sketch-loader h1.sketch-loader-heading,
+  .sketch-loader h1.sketch-loader-heading {
+    font-size: clamp(3rem, 5.4vw, 4.4rem) !important;
+  }
+
+  .sketch-loader-description {
+    margin-top: 0.8rem;
+  }
+
+  .sketch-loader-checklist {
+    margin-top: 0.9rem;
+    gap: 0.35rem;
+  }
+
+  .sketch-loader-sheet {
+    width: min(100%, 28rem);
+  }
+}
+
+/* Very short mobile screens (e.g. iPhone SE / 360x640) */
+@media (max-height: 670px) and (max-width: 767px) {
+  .sketch-mobile-art-frame {
+    width: min(76vw, 16.5rem);
+    max-height: 38dvh;
+  }
+
+  .sketch-mobile-main {
+    gap: 0.45rem;
+  }
+
+  :root[data-theme] .sketch-loader h1.sketch-mobile-heading,
+  .sketch-loader h1.sketch-mobile-heading {
+    font-size: clamp(2.1rem, 9vw, 2.75rem) !important;
+  }
+}
+
+/* Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .sketch-loader *,
+  .sketch-loader *::before,
+  .sketch-loader *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+
+  .sketch-loader-exit {
+    animation: sketch-reduced-fade 90ms linear forwards !important;
+  }
+}
+
+@keyframes sketch-reduced-fade {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
