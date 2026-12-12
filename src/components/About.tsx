@@ -30,13 +30,12 @@ const PersonalBio = () => (
 
 const About = () => {
   const skills = [
+    "AI/ML",
     "Android Development",
     "Java",
     "Full Stack Development",
     "MuleSoft",
     "Python",
-    "Artificial Intelligence",
-    "Machine Learning",
     "SQL",
     "Unity",
     "Spark AR",
@@ -104,7 +103,11 @@ const About = () => {
               
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                 {skills.map((skill, index) => (
-                  <div key={skill} className="skill-tag animate-fade-in text-center" style={{animationDelay: `${index * 0.06}s`}}>
+                  <div
+                    key={skill}
+                    className={`skill-tag animate-fade-in text-center ${skill === "AI/ML" ? "!border-primary !bg-primary font-bold !text-primary-foreground ring-2 ring-primary/60 shadow-md" : ""}`}
+                    style={{animationDelay: `${index * 0.06}s`}}
+                  >
                     {skill}
                   </div>
                 ))}
