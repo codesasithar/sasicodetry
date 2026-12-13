@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import type * as THREE from "three";
 import bodyTextureUrl from "@/assets/sasibot-3d-body.png";
 import headWrapUrl from "@/assets/sasibot-3d-head-wrap.png";
-import headBumpUrl from "@/assets/sasibot-3d-head-bump.png";
+import headNormalUrl from "@/assets/sasibot-3d-head-normal.png";
 import headRoughUrl from "@/assets/sasibot-3d-head-roughness.png";
 
 type ThreeRuntime = typeof import("three");
@@ -16,7 +16,10 @@ interface Sasibot3DProps {
 interface DetailedHeadRig {
   root: THREE.Group;
   headPivot: THREE.Group;
-  eyelids: Array<{ mesh: THREE.Mesh; restRotX: number }>;
+  eyeballs: THREE.Group[];
+  upperLids: Array<{ group: THREE.Group; restRotX: number }>;
+  lowerLids: Array<{ group: THREE.Group; restRotX: number }>;
+  eyebrows: Array<{ mesh: THREE.Mesh; baseY: number }>;
   textures: THREE.Texture[];
 }
 
@@ -46,8 +49,132 @@ const loadTexture = (THREE: ThreeRuntime, url: string, srgb = true) =>
   });
 
 /**
- * Generates high-resolution directional hair-strand albedo and bump textures
- * so the 3D sculpted hair catches realistic silky Pixar specular highlights.
+ * Generates a high-resolution (1024x512, 2:1 equirectangular) Pixar eyeball texture:
+ * warm porcelain sclera with soft rim AO, dark limbal ring, rich chestnut-amber
+ * radial iris fibers, deep pupil, and crisp dual studio catchlights.
+ */
+const createEyeballTexture = (THREE: ThreeRuntime): THREE.CanvasTexture => {
+  const w = 1024;
+  const h = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    // Warm ivory sclera base with gentle ambient occlusion shadowing toward the back.
+    const scleraGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, 55, w * 0.5, h * 0.5, 290);
+    scleraGrad.addColorStop(0, "#fdfaf6");
+    scleraGrad.addColorStop(0.55, "#f7f1ea");
+    scleraGrad.addColorStop(0.85, "#e6dad0");
+    scleraGrad.addColorStop(1, "#ccb9ab");
+    ctx.fillStyle = scleraGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const irisR = 78;
+    const pupilR = 39;
+
+    // Soft subtle sclera shadow framing the iris edge.
+    const outerHalo = ctx.createRadialGradient(cx, cy, irisR - 4, cx, cy, irisR + 12);
+    outerHalo.addColorStop(0, "rgba(42, 24, 16, 0.25)");
+    outerHalo.addColorStop(1, "rgba(42, 24, 16, 0)");
+    ctx.fillStyle = outerHalo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, irisR + 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rich dark chestnut-brown iris base gradient.
+    const irisGrad = ctx.createRadialGradient(cx, cy, pupilR * 0.7, cx, cy, irisR);
+    irisGrad.addColorStop(0, "#241108");
+    irisGrad.addColorStop(0.32, "#592e16");
+    irisGrad.addColorStop(0.68, "#43200f");
+    irisGrad.addColorStop(0.88, "#291208");
+    irisGrad.addColorStop(1, "#140905");
+    ctx.fillStyle = irisGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, irisR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Delicate radial iris fiber striations (deterministic warm amber & espresso fibers).
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, irisR - 3, 0, Math.PI * 2);
+    ctx.clip();
+
+    let seed = 107;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+
+    for (let i = 0; i < 140; i += 1) {
+      const angle = (i / 140) * Math.PI * 2 + (rand() - 0.5) * 0.04;
+      const rStart = pupilR + 2 + rand() * 8;
+      const rEnd = irisR - 5 - rand() * 8;
+      const bright = rand();
+      ctx.strokeStyle =
+        bright > 0.55
+          ? `rgba(138, 76, 36, ${0.18 + rand() * 0.28})`
+          : `rgba(26, 11, 5, ${0.22 + rand() * 0.26})`;
+      ctx.lineWidth = 1.2 + rand() * 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(angle) * rStart, cy + Math.sin(angle) * rStart);
+      ctx.lineTo(cx + Math.cos(angle) * rEnd, cy + Math.sin(angle) * rEnd);
+      ctx.stroke();
+    }
+
+    // Subtle warm golden-amber lower bounce glow (classic Pixar eye warmth!).
+    const bounceGrad = ctx.createRadialGradient(cx, cy + 36, 4, cx, cy + 34, 48);
+    bounceGrad.addColorStop(0, "rgba(168, 96, 48, 0.42)");
+    bounceGrad.addColorStop(1, "rgba(168, 96, 48, 0)");
+    ctx.fillStyle = bounceGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, irisR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft upper eyelid cast shadow across the top of the iris.
+    const lidShadow = ctx.createLinearGradient(cx, cy - irisR, cx, cy + 10);
+    lidShadow.addColorStop(0, "rgba(18, 9, 5, 0.46)");
+    lidShadow.addColorStop(0.45, "rgba(18, 9, 5, 0.12)");
+    lidShadow.addColorStop(1, "rgba(18, 9, 5, 0)");
+    ctx.fillStyle = lidShadow;
+    ctx.fillRect(cx - irisR, cy - irisR, irisR * 2, irisR * 1.3);
+    ctx.restore();
+
+    // Deep velvety pupil.
+    const pupilGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, pupilR);
+    pupilGrad.addColorStop(0, "#050404");
+    pupilGrad.addColorStop(0.86, "#0b0706");
+    pupilGrad.addColorStop(1, "rgba(14, 8, 6, 0.85)");
+    ctx.fillStyle = pupilGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, pupilR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp Pixar dual specular catchlights.
+    ctx.fillStyle = "rgba(255, 253, 250, 0.94)";
+    ctx.beginPath();
+    ctx.ellipse(cx - 24, cy - 22, 13.5, 11.5, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255, 248, 240, 0.62)";
+    ctx.beginPath();
+    ctx.arc(cx + 22, cy + 20, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+};
+
+/**
+ * Generates high-resolution directional hair-strand albedo and Sobel tangent-space
+ * RGB normal maps so the 3D sculpted hair locks catch silky anisotropic highlights.
  */
 const createHairStrandTextures = (THREE: ThreeRuntime) => {
   const size = 512;
@@ -56,73 +183,114 @@ const createHairStrandTextures = (THREE: ThreeRuntime) => {
   colorCanvas.height = size;
   const cCtx = colorCanvas.getContext("2d");
 
-  const bumpCanvas = document.createElement("canvas");
-  bumpCanvas.width = size;
-  bumpCanvas.height = size;
-  const bCtx = bumpCanvas.getContext("2d");
+  const heightCanvas = document.createElement("canvas");
+  heightCanvas.width = size;
+  heightCanvas.height = size;
+  const hCtx = heightCanvas.getContext("2d");
 
-  if (cCtx && bCtx) {
-    cCtx.fillStyle = "#161312";
+  const normalCanvas = document.createElement("canvas");
+  normalCanvas.width = size;
+  normalCanvas.height = size;
+  const nCtx = normalCanvas.getContext("2d");
+
+  if (cCtx && hCtx && nCtx) {
+    cCtx.fillStyle = "#151211";
     cCtx.fillRect(0, 0, size, size);
-    bCtx.fillStyle = "#808080";
-    bCtx.fillRect(0, 0, size, size);
+    hCtx.fillStyle = "#787878";
+    hCtx.fillRect(0, 0, size, size);
 
-    // Deterministic strand drawing for crisp repeating anisotropic hair flow.
     let seed = 42;
     const rand = () => {
       seed = (seed * 1664525 + 1013904223) % 4294967296;
       return seed / 4294967296;
     };
 
-    for (let i = 0; i < 420; i += 1) {
+    // Multi-layered hair strands (broad clumps + medium locks + fine glistening strands).
+    for (let i = 0; i < 620; i += 1) {
       const yBase = rand() * size;
-      const amp = 4 + rand() * 14;
+      const amp = 3 + rand() * 14;
       const freq = (1 + Math.floor(rand() * 2)) * ((Math.PI * 2) / size);
       const phase = rand() * Math.PI * 2;
-      const shade = Math.floor(16 + rand() * 28);
-      const warm = Math.floor(rand() * 6);
-      const bump = Math.floor(78 + rand() * 112);
-      const width = 0.9 + rand() * 2.1;
+      const isHighlight = rand() > 0.84;
+      const shade = isHighlight ? Math.floor(42 + rand() * 22) : Math.floor(14 + rand() * 26);
+      const warm = Math.floor(rand() * 7);
+      const hVal = Math.floor(68 + rand() * 138);
+      const width = i < 140 ? 2.4 + rand() * 2.6 : 0.75 + rand() * 1.65;
 
-      cCtx.strokeStyle = `rgb(${shade + warm}, ${shade + Math.floor(warm * 0.5)}, ${shade})`;
+      cCtx.strokeStyle = `rgb(${shade + warm}, ${shade + Math.floor(warm * 0.55)}, ${shade})`;
       cCtx.lineWidth = width;
-      bCtx.strokeStyle = `rgb(${bump}, ${bump}, ${bump})`;
-      bCtx.lineWidth = width;
+      hCtx.strokeStyle = `rgb(${hVal}, ${hVal}, ${hVal})`;
+      hCtx.lineWidth = width;
 
       cCtx.beginPath();
-      bCtx.beginPath();
+      hCtx.beginPath();
       for (let x = 0; x <= size; x += 16) {
         const y = yBase + Math.sin(x * freq + phase) * amp;
         if (x === 0) {
           cCtx.moveTo(x, y);
-          bCtx.moveTo(x, y);
+          hCtx.moveTo(x, y);
         } else {
           cCtx.lineTo(x, y);
-          bCtx.lineTo(x, y);
+          hCtx.lineTo(x, y);
         }
       }
       cCtx.stroke();
-      bCtx.stroke();
+      hCtx.stroke();
     }
+
+    // Bake tangent-space RGB normal map from the hair strand heightfield.
+    const hImg = hCtx.getImageData(0, 0, size, size).data;
+    const nImg = nCtx.createImageData(size, size);
+    const strength = 2.4;
+
+    for (let y = 0; y < size; y += 1) {
+      const ym = (y - 1 + size) % size;
+      const yp = (y + 1) % size;
+      for (let x = 0; x < size; x += 1) {
+        const xm = (x - 1 + size) % size;
+        const xp = (x + 1) % size;
+
+        const tl = hImg[(ym * size + xm) * 4] / 255;
+        const tc = hImg[(ym * size + x) * 4] / 255;
+        const tr = hImg[(ym * size + xp) * 4] / 255;
+        const ml = hImg[(y * size + xm) * 4] / 255;
+        const mr = hImg[(y * size + xp) * 4] / 255;
+        const bl = hImg[(yp * size + xm) * 4] / 255;
+        const bc = hImg[(yp * size + x) * 4] / 255;
+        const br = hImg[(yp * size + xp) * 4] / 255;
+
+        const dx = (tr + 2 * mr + br - (tl + 2 * ml + bl)) * strength;
+        const dy = (bl + 2 * bc + br - (tl + 2 * tc + tr)) * strength;
+        const invLen = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+
+        const idx = (y * size + x) * 4;
+        nImg.data[idx] = Math.round((-dx * invLen * 0.5 + 0.5) * 255);
+        nImg.data[idx + 1] = Math.round((dy * invLen * 0.5 + 0.5) * 255);
+        nImg.data[idx + 2] = Math.round((invLen * 0.5 + 0.5) * 255);
+        nImg.data[idx + 3] = 255;
+      }
+    }
+    nCtx.putImageData(nImg, 0, 0);
   }
 
   const colorMap = new THREE.CanvasTexture(colorCanvas);
   colorMap.colorSpace = THREE.SRGBColorSpace;
   colorMap.wrapS = THREE.RepeatWrapping;
   colorMap.wrapT = THREE.RepeatWrapping;
-  colorMap.repeat.set(2.2, 2.2);
+  colorMap.repeat.set(2.4, 2.4);
 
-  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-  bumpMap.wrapS = THREE.RepeatWrapping;
-  bumpMap.wrapT = THREE.RepeatWrapping;
-  bumpMap.repeat.set(2.2, 2.2);
+  const normalMap = new THREE.CanvasTexture(normalCanvas);
+  normalMap.wrapS = THREE.RepeatWrapping;
+  normalMap.wrapT = THREE.RepeatWrapping;
+  normalMap.repeat.set(2.4, 2.4);
 
-  return { colorMap, bumpMap };
+  return { colorMap, normalMap };
 };
 
 /**
- * Builds a high-resolution (96x72) closed, anatomically sculpted 3D Pixar caricature head
- * whose front-centered spherical UVs align precisely with sasibot-3d-head-wrap.png.
+ * Builds a high-resolution (112x84) closed, anatomically sculpted 3D Pixar caricature head
+ * with deep sculpted eye orbits (cradling real 3D eyeballs), projecting 3D nose + nostrils,
+ * cheekbones, sculpted 3D mustache/lips/beard relief, and front-centered spherical UVs.
  */
 const createDetailedHeadGeometry = (
   THREE: ThreeRuntime,
@@ -130,8 +298,8 @@ const createDetailedHeadGeometry = (
   baseRy: number,
   baseRz: number,
 ): THREE.BufferGeometry => {
-  const cols = 96;
-  const rows = 72;
+  const cols = 112;
+  const rows = 84;
   const vertexCount = (cols + 1) * (rows + 1);
   const positions = new Float32Array(vertexCount * 3);
   const uvs = new Float32Array(vertexCount * 2);
@@ -152,80 +320,94 @@ const createDetailedHeadGeometry = (
       const ny = sinEl;
       const nz = Math.cos(az) * cosEl;
 
-      // Stylized Pixar cranial silhouette: broad friendly cheeks, tapered bearded jaw/chin, fuller crown.
-      const jawTaper = 1 - 0.145 * smoothstep(-0.16, -0.92, ny);
-      const templeInset = 1 - 0.032 * Math.exp(-(((Math.abs(nx) - 0.72) / 0.22) ** 2) - (((ny - 0.34) / 0.22) ** 2));
-      const crownFull = 1 + 0.045 * smoothstep(0.28, 0.85, ny);
+      // Sculpted Pixar cranial silhouette: broad cheekbones, subtle temple planes, tapered jaw/chin.
+      const jawTaper = 1 - 0.14 * smoothstep(-0.18, -0.92, ny);
+      const templePlane =
+        1 - 0.036 * Math.exp(-(((Math.abs(nx) - 0.74) / 0.22) ** 2) - (((ny - 0.34) / 0.22) ** 2));
+      const crownFull = 1 + 0.042 * smoothstep(0.28, 0.86, ny);
+      // Subtle mandibular jaw corner fullness below the ears for crisp 3/4 profile definition.
+      const jawAngle =
+        0.028 * Math.exp(-(((Math.abs(nx) - 0.76) / 0.18) ** 2) - (((ny + 0.44) / 0.22) ** 2));
 
-      let x = nx * baseRx * jawTaper * templeInset * crownFull;
+      let x = nx * baseRx * jawTaper * templePlane * crownFull + Math.sign(nx) * jawAngle;
       let y = ny * baseRy;
       let z = nz * baseRz;
 
       if (nz > 0) {
-        const frontMask = smoothstep(0.06, 0.42, nz);
+        const frontMask = smoothstep(0.05, 0.38, nz);
 
-        // 1. Detailed 3D Pixar nose: nasal bridge, plush rounded tip, flared alar nostrils & philtrum.
-        const noseTip = Math.exp(-((nx / 0.155) ** 2) - (((ny + 0.215) / 0.13) ** 2));
-        const noseBridge =
-          Math.exp(-((nx / 0.088) ** 2)) *
-          smoothstep(-0.22, -0.04, ny) *
-          (1 - smoothstep(0.04, 0.2, ny));
-        const nostrilL = Math.exp(-(((nx + 0.155) / 0.082) ** 2) - (((ny + 0.24) / 0.072) ** 2));
-        const nostrilR = Math.exp(-(((nx - 0.155) / 0.082) ** 2) - (((ny + 0.24) / 0.072) ** 2));
-        // Subtle crease framing the outer nostril wings.
-        const alarCreaseL = Math.exp(-(((nx + 0.23) / 0.05) ** 2) - (((ny + 0.23) / 0.08) ** 2));
-        const alarCreaseR = Math.exp(-(((nx - 0.23) / 0.05) ** 2) - (((ny + 0.23) / 0.08) ** 2));
-        const philtrum = Math.exp(-((nx / 0.065) ** 2) - (((ny + 0.35) / 0.06) ** 2));
-        z += (noseTip * 0.138 + noseBridge * 0.056 + (nostrilL + nostrilR) * 0.04) * frontMask;
-        z -= ((alarCreaseL + alarCreaseR) * 0.015 + philtrum * 0.01) * frontMask;
-        y -= noseTip * 0.012 * frontMask;
-
-        // 2. Sculpted arched brow ridges, orbital eye recesses, and upper/lower eyelid cushions.
-        const browL = Math.exp(-(((nx + 0.39) / 0.24) ** 2) - (((ny - 0.29) / 0.105) ** 2));
-        const browR = Math.exp(-(((nx - 0.41) / 0.24) ** 2) - (((ny - 0.29) / 0.105) ** 2));
-        const glabella = Math.exp(-((nx / 0.1) ** 2) - (((ny - 0.22) / 0.11) ** 2));
-
-        const eyeOrbitL = Math.exp(-(((nx + 0.405) / 0.19) ** 2) - (((ny - 0.055) / 0.125) ** 2));
-        const eyeOrbitR = Math.exp(-(((nx - 0.43) / 0.19) ** 2) - (((ny - 0.058) / 0.125) ** 2));
-        // Slight convex eyeball volume inside the orbital recess so specular glints curve naturally!
-        const eyeballL = Math.exp(-(((nx + 0.405) / 0.135) ** 2) - (((ny - 0.055) / 0.085) ** 2));
-        const eyeballR = Math.exp(-(((nx - 0.43) / 0.135) ** 2) - (((ny - 0.058) / 0.085) ** 2));
-
-        const upperLidL = Math.exp(-(((nx + 0.405) / 0.19) ** 2) - (((ny - 0.165) / 0.048) ** 2));
-        const upperLidR = Math.exp(-(((nx - 0.43) / 0.19) ** 2) - (((ny - 0.168) / 0.048) ** 2));
-        const lowerLidL = Math.exp(-(((nx + 0.405) / 0.18) ** 2) - (((ny + 0.042) / 0.045) ** 2));
-        const lowerLidR = Math.exp(-(((nx - 0.43) / 0.18) ** 2) - (((ny + 0.04) / 0.045) ** 2));
+        // 1. Deeply sculpted orbital eye sockets cradling our real 3D eyeballs cleanly!
+        const orbitL = Math.exp(-(((nx + 0.4) / 0.175) ** 2) - (((ny - 0.048) / 0.11) ** 2));
+        const orbitR = Math.exp(-(((nx - 0.4) / 0.175) ** 2) - (((ny - 0.048) / 0.11) ** 2));
+        // Raised brow bone ridge & subtle lower orbital rim framing each 3D eye.
+        const browL = Math.exp(-(((nx + 0.39) / 0.24) ** 2) - (((ny - 0.285) / 0.105) ** 2));
+        const browR = Math.exp(-(((nx - 0.39) / 0.24) ** 2) - (((ny - 0.285) / 0.105) ** 2));
+        const glabella = Math.exp(-((nx / 0.095) ** 2) - (((ny - 0.21) / 0.1) ** 2));
+        const lowerOrbRimL = Math.exp(-(((nx + 0.4) / 0.19) ** 2) - (((ny + 0.075) / 0.052) ** 2));
+        const lowerOrbRimR = Math.exp(-(((nx - 0.4) / 0.19) ** 2) - (((ny + 0.075) / 0.052) ** 2));
 
         z +=
-          ((browL + browR) * 0.032 -
-            glabella * 0.01 -
-            (eyeOrbitL + eyeOrbitR) * 0.03 +
-            (eyeballL + eyeballR) * 0.024 +
-            (upperLidL + upperLidR) * 0.018 +
-            (lowerLidL + lowerLidR) * 0.012) *
+          ((browL + browR) * 0.038 -
+            glabella * 0.012 -
+            (orbitL + orbitR) * 0.074 +
+            (lowerOrbRimL + lowerOrbRimR) * 0.018) *
           frontMask;
 
-        // 3. Warm plump Pixar cheeks & gentle nasolabial smile folds.
-        const cheekL = Math.exp(-(((nx + 0.54) / 0.25) ** 2) - (((ny + 0.19) / 0.21) ** 2));
-        const cheekR = Math.exp(-(((nx - 0.54) / 0.25) ** 2) - (((ny + 0.19) / 0.21) ** 2));
-        const cheekLift = (cheekL + cheekR) * 0.046 * frontMask;
-        x += Math.sign(nx) * cheekLift * 0.52;
-        z += cheekLift;
+        // 2. Crisp projecting 3D Pixar nose: nasal bridge, plush rounded tip, alar wings & philtrum.
+        const noseTip = Math.exp(-((nx / 0.15) ** 2) - (((ny + 0.215) / 0.125) ** 2));
+        const noseBridge =
+          Math.exp(-((nx / 0.082) ** 2)) *
+          smoothstep(-0.22, -0.03, ny) *
+          (1 - smoothstep(0.06, 0.22, ny));
+        const nostrilL = Math.exp(-(((nx + 0.155) / 0.082) ** 2) - (((ny + 0.24) / 0.068) ** 2));
+        const nostrilR = Math.exp(-(((nx - 0.155) / 0.082) ** 2) - (((ny + 0.24) / 0.068) ** 2));
+        const alarGrooveL = Math.exp(-(((nx + 0.23) / 0.048) ** 2) - (((ny + 0.23) / 0.075) ** 2));
+        const alarGrooveR = Math.exp(-(((nx - 0.23) / 0.048) ** 2) - (((ny + 0.23) / 0.075) ** 2));
+        const philtrum = Math.exp(-((nx / 0.06) ** 2) - (((ny + 0.355) / 0.058) ** 2));
 
-        // 4. Sculpted mustache/upper lip, recessed smile arc, lower lip cushion & bearded chin.
-        const upperLip = Math.exp(-((nx / 0.27) ** 2) - (((ny + 0.425) / 0.068) ** 2));
-        const smileCrease = Math.exp(-((nx / 0.26) ** 2) - (((ny + 0.505) / 0.036) ** 2));
-        const lowerLip = Math.exp(-((nx / 0.2) ** 2) - (((ny + 0.575) / 0.068) ** 2));
-        const chin = Math.exp(-((nx / 0.28) ** 2) - (((ny + 0.805) / 0.18) ** 2));
+        z += (noseTip * 0.162 + noseBridge * 0.068 + (nostrilL + nostrilR) * 0.048) * frontMask;
+        z -= ((alarGrooveL + alarGrooveR) * 0.018 + philtrum * 0.012) * frontMask;
+        y -= noseTip * 0.014 * frontMask;
 
-        z += (upperLip * 0.03 - smileCrease * 0.018 + lowerLip * 0.032 + chin * 0.048) * frontMask;
-        y -= chin * 0.026 * frontMask;
+        // 3. Sculpted cheekbones & warm rounded Pixar apple-cheeks.
+        const zygomaL = Math.exp(-(((nx + 0.62) / 0.22) ** 2) - (((ny + 0.08) / 0.16) ** 2));
+        const zygomaR = Math.exp(-(((nx - 0.62) / 0.22) ** 2) - (((ny + 0.08) / 0.16) ** 2));
+        const cheekL = Math.exp(-(((nx + 0.5) / 0.24) ** 2) - (((ny + 0.22) / 0.2) ** 2));
+        const cheekR = Math.exp(-(((nx - 0.5) / 0.24) ** 2) - (((ny + 0.22) / 0.2) ** 2));
+        const cheekVolume = ((zygomaL + zygomaR) * 0.03 + (cheekL + cheekR) * 0.048) * frontMask;
+        x += Math.sign(nx) * cheekVolume * 0.52;
+        z += cheekVolume;
+
+        // 4. Sculpted 3D mustache arch, recessed smile crease, corner dimples, lower lip & 3D bearded chin!
+        const mustache = Math.exp(-((nx / 0.29) ** 2) - (((ny + 0.425) / 0.07) ** 2));
+        const smileLine = Math.exp(-((nx / 0.265) ** 2) - (((ny + 0.505) / 0.035) ** 2));
+        const cornerL = Math.exp(-(((nx + 0.275) / 0.055) ** 2) - (((ny + 0.485) / 0.055) ** 2));
+        const cornerR = Math.exp(-(((nx - 0.275) / 0.055) ** 2) - (((ny + 0.485) / 0.055) ** 2));
+        const lowerLip = Math.exp(-((nx / 0.195) ** 2) - (((ny + 0.575) / 0.068) ** 2));
+        const soulPatch = Math.exp(-((nx / 0.115) ** 2) - (((ny + 0.675) / 0.065) ** 2));
+        const chinBeard = Math.exp(-((nx / 0.34) ** 2) - (((ny + 0.81) / 0.19) ** 2));
+        // Subtle 3D jawline beard thickness wrapping from chin back along cheeks.
+        const jawBeardPad =
+          (1 - smoothstep(-0.24, -0.44, ny)) *
+          (1 - smoothstep(0.55, 0.92, Math.abs(nx))) *
+          0.022;
+
+        z +=
+          (mustache * 0.036 -
+            smileLine * 0.022 -
+            (cornerL + cornerR) * 0.015 +
+            lowerLip * 0.038 +
+            soulPatch * 0.016 +
+            chinBeard * 0.056 +
+            jawBeardPad) *
+          frontMask;
+        y -= chinBeard * 0.03 * frontMask;
       }
 
-      // Full occipital skull curvature behind the ears.
+      // Full occipital skull curve behind the ears.
       if (nz < 0) {
         const backCurve = smoothstep(0.0, -0.65, nz) * (1 - smoothstep(0.52, 0.96, Math.abs(ny)));
-        z -= backCurve * 0.038;
+        z -= backCurve * 0.042;
       }
 
       positions[vIdx * 3] = x;
@@ -256,8 +438,8 @@ const createDetailedHeadGeometry = (
 };
 
 /**
- * Builds a single organic, continuously sculpted 3D wavy hair volume wrapping the crown,
- * temples, and back of the skull with directional wave ridges (no blocky uniform tubes).
+ * Continuously sculpted volumetric 3D wavy hair crown wrapping forehead hairline,
+ * temples, and back nape with directional multi-frequency wave ridges.
  */
 const createSculptedHairCrownGeometry = (
   THREE: ThreeRuntime,
@@ -265,8 +447,8 @@ const createSculptedHairCrownGeometry = (
   baseRy: number,
   baseRz: number,
 ): THREE.BufferGeometry => {
-  const cols = 72;
-  const rows = 44;
+  const cols = 80;
+  const rows = 48;
   const vertexCount = (cols + 1) * (rows + 1);
   const positions = new Float32Array(vertexCount * 3);
   const uvs = new Float32Array(vertexCount * 2);
@@ -274,18 +456,18 @@ const createSculptedHairCrownGeometry = (
 
   let vIdx = 0;
   for (let iy = 0; iy <= rows; iy += 1) {
-    const v = iy / rows; // 0 = crown top, 1 = hairline/nape edge
+    const v = iy / rows;
     for (let ix = 0; ix <= cols; ix += 1) {
       const u = ix / cols;
-      const az = (u - 0.5) * 2 * Math.PI; // 0 at front center, +-pi at back
+      const az = (u - 0.5) * 2 * Math.PI;
       const absAz = Math.abs(az);
 
       // Curved natural hairline edge: aligns precisely with the forehead hairline (+0.82 rad),
-      // dipping cleanly around the temples above the 3D ears and wrapping low across the nape.
+      // dips cleanly around the temples above the 3D ears, and wraps low across the nape.
       const templeDip = smoothstep(0.62, 1.22, absAz);
       const backDrop = smoothstep(1.38, 2.25, absAz);
       const frontWavePart = 0.05 * Math.sin(az * 2.4 + 0.55) * (1 - templeDip);
-      const edgeEl = 0.82 + frontWavePart - 0.78 * templeDip - 0.56 * backDrop;
+      const edgeEl = 0.82 + frontWavePart - 0.78 * templeDip - 0.58 * backDrop;
 
       const el = (Math.PI / 2) * (1 - v) + edgeEl * v;
       const cosEl = Math.cos(el);
@@ -295,27 +477,26 @@ const createSculptedHairCrownGeometry = (
       const ny = sinEl;
       const nz = Math.cos(az) * cosEl;
 
-      // Hair thickness swells lushly over the crown & upper sides, tapering smoothly to zero at the hairline edge.
-      const edgeTaper = 1 - smoothstep(0.76, 1.0, v);
-      const topLift = smoothstep(0.15, 0.92, ny);
-      const sideFullness = smoothstep(0.55, 1.45, absAz) * (1 - smoothstep(0.65, 1.0, v));
+      const edgeTaper = 1 - smoothstep(0.75, 1.0, v);
+      const topLift = smoothstep(0.14, 0.92, ny);
+      const sideFullness = smoothstep(0.55, 1.45, absAz) * (1 - smoothstep(0.64, 1.0, v));
 
-      // Multi-frequency sculpted wavy lock ridges flowing left-to-right across the crown.
-      const wave1 = Math.sin(az * 5.2 + v * 6.5 - 0.7) * 0.034;
-      const wave2 = Math.sin(az * 11.5 - v * 8.2 + 1.2) * 0.016;
-      const wave3 = Math.cos(nx * 9.5 + nz * 6.2) * 0.022 * topLift;
-      const crownSwell = 0.045 + topLift * 0.135 + sideFullness * 0.048 + wave1 + wave2 + wave3;
+      // Multi-frequency sculpted hair waves flowing organically left-to-right.
+      const wave1 = Math.sin(az * 5.4 + v * 6.8 - 0.7) * 0.036;
+      const wave2 = Math.sin(az * 12.0 - v * 8.4 + 1.2) * 0.017;
+      const wave3 = Math.cos(nx * 10.2 + nz * 6.8) * 0.024 * topLift;
+      const crownSwell = 0.044 + topLift * 0.135 + sideFullness * 0.052 + wave1 + wave2 + wave3;
       const thickness = crownSwell * edgeTaper + 0.008;
 
-      const x = nx * (baseRx + thickness * 0.92);
-      const y = ny * (baseRy + thickness * 1.18) + topLift * 0.045 * edgeTaper;
-      const z = nz * (baseRz + thickness * 0.94) - 0.015;
+      const x = nx * (baseRx + thickness * 0.94);
+      const y = ny * (baseRy + thickness * 1.18) + topLift * 0.042 * edgeTaper;
+      const z = nz * (baseRz + thickness * 0.95) - 0.015;
 
       positions[vIdx * 3] = x;
       positions[vIdx * 3 + 1] = y;
       positions[vIdx * 3 + 2] = z;
-      uvs[vIdx * 2] = u * 2.4;
-      uvs[vIdx * 2 + 1] = v * 1.6;
+      uvs[vIdx * 2] = u * 2.6;
+      uvs[vIdx * 2 + 1] = v * 1.8;
       vIdx += 1;
     }
   }
@@ -339,8 +520,8 @@ const createSculptedHairCrownGeometry = (
 };
 
 /**
- * Builds a sleek, tapered 3D sculpted wavy hair ribbon/lock (oval cross-section tapering
- * gracefully to fine points at both ends) to give unmistakable Pixar wavy silhouette locks.
+ * Builds a sleek, sculpted, tapered 3D hair lock or eyebrow with an organic ridged
+ * oval cross-section and feathered pointed tips (outward CCW normals).
  */
 const createTaperedHairLockGeometry = (
   THREE: ThreeRuntime,
@@ -348,7 +529,8 @@ const createTaperedHairLockGeometry = (
   maxRadiusX: number,
   maxRadiusY: number,
   lengthSegments = 28,
-  radialSegments = 12,
+  radialSegments = 14,
+  twistTurns = 0.25,
 ): THREE.BufferGeometry => {
   const curve = new THREE.CatmullRomCurve3(controlPoints.map((p) => new THREE.Vector3(...p)));
   const frames = curve.computeFrenetFrames(lengthSegments, false);
@@ -364,8 +546,9 @@ const createTaperedHairLockGeometry = (
   for (let i = 0; i <= lengthSegments; i += 1) {
     const t = i / lengthSegments;
     curve.getPointAt(t, pt);
-    // Smooth organic taper: full body in the middle, feathered fine tips at both ends.
-    const taper = Math.pow(Math.sin(t * Math.PI), 0.62);
+    // Feathered taper at both ends, fuller sculpted body through the center.
+    const taper = Math.pow(Math.sin(t * Math.PI), 0.58);
+    const twist = t * Math.PI * 2 * twistTurns;
     const rx = maxRadiusX * taper;
     const ry = maxRadiusY * taper;
     const N = frames.normals[i];
@@ -373,18 +556,21 @@ const createTaperedHairLockGeometry = (
 
     for (let j = 0; j <= radialSegments; j += 1) {
       const theta = (j / radialSegments) * Math.PI * 2;
-      const cosT = Math.cos(theta);
-      const sinT = Math.sin(theta);
+      // Subtle fluted hair-clump groove along the cross-section so each lock catches crisp streaks!
+      const flute = 1 + 0.1 * Math.cos(theta * 3);
+      const a = theta + twist;
+      const cosA = Math.cos(a);
+      const sinA = Math.sin(a);
 
       offset
         .copy(N)
-        .multiplyScalar(cosT * rx)
-        .addScaledVector(B, sinT * ry);
+        .multiplyScalar(cosA * rx * flute)
+        .addScaledVector(B, sinA * ry * flute);
 
       positions[vIdx * 3] = pt.x + offset.x;
       positions[vIdx * 3 + 1] = pt.y + offset.y;
       positions[vIdx * 3 + 2] = pt.z + offset.z;
-      uvs[vIdx * 2] = t * 1.8;
+      uvs[vIdx * 2] = t * 2.0;
       uvs[vIdx * 2 + 1] = j / radialSegments;
       vIdx += 1;
     }
@@ -396,7 +582,6 @@ const createTaperedHairLockGeometry = (
       const b = (i + 1) * (radialSegments + 1) + j;
       const c = (i + 1) * (radialSegments + 1) + (j + 1);
       const d = i * (radialSegments + 1) + (j + 1);
-      // Outward-facing CCW winding around the Frenet frame.
       indices.push(a, d, b, b, d, c);
     }
   }
@@ -410,8 +595,8 @@ const createTaperedHairLockGeometry = (
 };
 
 /**
- * Builds an anatomically detailed stylized 3D ear (outer helix rim, antihelix ridge,
- * shaded concha bowl, tragus, and rounded earlobe).
+ * Anatomically detailed stylized 3D ear: outer C-helix, antihelix ridge,
+ * shaded concha bowl, tragus, and rounded earlobe.
  */
 const createDetailedEar = (
   THREE: ThreeRuntime,
@@ -422,41 +607,36 @@ const createDetailedEar = (
 ) => {
   const ear = new THREE.Group();
 
-  // Backing pinna shell.
   const pinna = new THREE.Mesh(sphereGeo, skinMat);
-  pinna.scale.set(0.068, 0.138, 0.056);
+  pinna.scale.set(0.068, 0.142, 0.058);
   pinna.position.set(0, 0, -0.008);
   ear.add(pinna);
 
-  // Sculpted outer C-shaped helix rim.
-  const helix = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.028, 12, 24, Math.PI * 1.48), skinMat);
+  const helix = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.029, 12, 26, Math.PI * 1.48), skinMat);
   helix.scale.set(0.74, 1.32, 0.72);
   helix.rotation.set(0.06, 0, side > 0 ? -Math.PI * 0.74 : Math.PI * 0.26);
   helix.position.set(side * 0.012, 0.006, 0.012);
   ear.add(helix);
 
-  // Shaded recessed concha inner bowl.
   const concha = new THREE.Mesh(sphereGeo, innerMat);
-  concha.scale.set(0.044, 0.086, 0.036);
+  concha.scale.set(0.044, 0.088, 0.036);
   concha.position.set(side * 0.016, -0.004, 0.02);
   ear.add(concha);
 
-  // Subtle inner antihelix ridge & tragus tab.
-  const antihelix = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.016, 10, 18, Math.PI * 1.1), skinMat);
+  const antihelix = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.017, 10, 18, Math.PI * 1.12), skinMat);
   antihelix.scale.set(0.65, 1.2, 0.65);
   antihelix.rotation.set(0.04, 0, side > 0 ? -Math.PI * 0.6 : Math.PI * 0.5);
   antihelix.position.set(side * 0.012, 0.005, 0.026);
   ear.add(antihelix);
 
   const tragus = new THREE.Mesh(sphereGeo, skinMat);
-  tragus.scale.set(0.022, 0.034, 0.024);
+  tragus.scale.set(0.023, 0.036, 0.025);
   tragus.position.set(-side * 0.015, -0.026, 0.036);
   ear.add(tragus);
 
-  // Soft rounded earlobe.
   const lobe = new THREE.Mesh(sphereGeo, skinMat);
-  lobe.scale.set(0.056, 0.06, 0.05);
-  lobe.position.set(side * 0.006, -0.098, 0.006);
+  lobe.scale.set(0.058, 0.062, 0.052);
+  lobe.position.set(side * 0.006, -0.1, 0.006);
   ear.add(lobe);
 
   return ear;
@@ -466,12 +646,21 @@ const createDetailedRig = (
   THREE: ThreeRuntime,
   bodyTexture: THREE.Texture,
   headColor: THREE.Texture,
-  headBump: THREE.Texture,
+  headNormal: THREE.Texture,
   headRough: THREE.Texture,
 ): DetailedHeadRig => {
   const root = new THREE.Group();
-  const { colorMap: hairColorMap, bumpMap: hairBumpMap } = createHairStrandTextures(THREE);
-  const textures: THREE.Texture[] = [bodyTexture, headColor, headBump, headRough, hairColorMap, hairBumpMap];
+  const { colorMap: hairColorMap, normalMap: hairNormalMap } = createHairStrandTextures(THREE);
+  const eyeballTexture = createEyeballTexture(THREE);
+  const textures: THREE.Texture[] = [
+    bodyTexture,
+    headColor,
+    headNormal,
+    headRough,
+    hairColorMap,
+    hairNormalMap,
+    eyeballTexture,
+  ];
 
   // --- STATIONARY PIXAR CARTOON BODY (Exact waving plaid-shirt body, NEVER rotates) ---
   const planeHeight = 3.72;
@@ -486,7 +675,7 @@ const createDetailedRig = (
   bodyMesh.position.set(0, 0, -0.14);
   root.add(bodyMesh);
 
-  // Subtle 3D neck cylinder tucked inside the V-collar so head tilts never expose a gap.
+  // Subtle 3D neck cylinder inside the V-collar so head tilts never expose a gap.
   const neckMat = new THREE.MeshPhysicalMaterial({
     color: 0xa9683f,
     roughness: 0.68,
@@ -496,9 +685,8 @@ const createDetailedRig = (
   neckMesh.position.set(0.005, 0.16, -0.06);
   root.add(neckMesh);
 
-  // --- HIGH-DETAIL VOLUMETRIC 3D HEAD (ONLY this pivots & rotates toward the cursor) ---
+  // --- ULTRA-DETAILED VOLUMETRIC 3D HEAD (ONLY this pivots & rotates toward the cursor) ---
   const headPivot = new THREE.Group();
-  // Pivot right at the neck join matching the Pixar mascot's exact head placement.
   headPivot.position.set(0.006, 0.175, 0.02);
   root.add(headPivot);
 
@@ -512,13 +700,16 @@ const createDetailedRig = (
 
   const headMaterial = new THREE.MeshPhysicalMaterial({
     map: headColor,
-    bumpMap: headBump,
-    bumpScale: 0.015,
+    normalMap: headNormal,
+    normalScale: new THREE.Vector2(0.85, 0.85),
     roughnessMap: headRough,
     roughness: 1.0,
     metalness: 0.0,
-    clearcoat: 0.1,
-    clearcoatRoughness: 0.52,
+    clearcoat: 0.08,
+    clearcoatRoughness: 0.58,
+    sheen: 0.24,
+    sheenRoughness: 0.65,
+    sheenColor: new THREE.Color(0xffc2a3),
   });
   const headMesh = new THREE.Mesh(
     createDetailedHeadGeometry(THREE, baseRx, baseRy, baseRz),
@@ -527,19 +718,121 @@ const createDetailedRig = (
   headCore.add(headMesh);
 
   const sphereGeo = new THREE.SphereGeometry(1, 32, 24);
+
+  // Subtle recessed 3D nostrils tucked under the sculpted nose tip (visible when looking up).
+  const nostrilMat = new THREE.MeshStandardMaterial({ color: 0x4a2414, roughness: 0.95 });
+  for (const side of [-1, 1]) {
+    const nostrilHole = new THREE.Mesh(sphereGeo, nostrilMat);
+    nostrilHole.position.set(side * 0.044, -0.155, 0.53);
+    nostrilHole.scale.set(0.024, 0.012, 0.022);
+    nostrilHole.rotation.set(0.25, side * 0.25, -side * 0.2);
+    headCore.add(nostrilHole);
+  }
+
+  // --- REAL 3D CURSOR-TRACKING PIXAR EYEBALLS + SCULPTED 3D EYELIDS & LASHES ---
+  const eyeballMat = new THREE.MeshPhysicalMaterial({
+    map: eyeballTexture,
+    roughness: 0.06,
+    metalness: 0.0,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03,
+  });
+  const lidSkinMat = new THREE.MeshPhysicalMaterial({
+    color: 0xcc8557,
+    roughness: 0.58,
+    metalness: 0.0,
+    sheen: 0.22,
+    sheenRoughness: 0.68,
+    sheenColor: new THREE.Color(0xffc2a3),
+  });
+  const lashMat = new THREE.MeshStandardMaterial({
+    color: 0x171210,
+    roughness: 0.62,
+    metalness: 0.04,
+  });
+
+  const eyeballs: THREE.Group[] = [];
+  const upperLids: DetailedHeadRig["upperLids"] = [];
+  const lowerLids: DetailedHeadRig["lowerLids"] = [];
+
+  for (const side of [-1, 1] as const) {
+    const eyeSocket = new THREE.Group();
+    eyeSocket.position.set(side * 0.184, 0.03, 0.342);
+    // Angle each socket slightly outward to follow the natural curve of the face.
+    eyeSocket.rotation.y = side * 0.16;
+    headCore.add(eyeSocket);
+
+    // Real rotating 3D eyeball sphere (rotated -pi/2 so texture center u=0.5 faces +Z!).
+    const eyeballPivot = new THREE.Group();
+    const eyeballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.095, 36, 28), eyeballMat);
+    eyeballMesh.rotation.y = -Math.PI / 2;
+    eyeballPivot.add(eyeballMesh);
+    eyeSocket.add(eyeballPivot);
+    eyeballs.push(eyeballPivot);
+
+    // Sculpted 3D Upper Eyelid Hood + curved dark upper eyelash rim.
+    const upperLidPivot = new THREE.Group();
+    const upperLidGeo = new THREE.SphereGeometry(0.102, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.5);
+    const upperLidMesh = new THREE.Mesh(upperLidGeo, lidSkinMat);
+    upperLidPivot.add(upperLidMesh);
+
+    const upperLash = new THREE.Mesh(
+      new THREE.TorusGeometry(0.101, 0.0085, 10, 28, Math.PI * 0.9),
+      lashMat,
+    );
+    upperLash.rotation.set(Math.PI / 2, 0, Math.PI * 0.05);
+    upperLash.position.set(0, -0.002, 0.004);
+    upperLidPivot.add(upperLash);
+
+    const upperRestRotX = -0.58;
+    upperLidPivot.rotation.x = upperRestRotX;
+    eyeSocket.add(upperLidPivot);
+    upperLids.push({ group: upperLidPivot, restRotX: upperRestRotX });
+
+    // Sculpted 3D Lower Eyelid Cushion cradling the bottom curve of the eyeball.
+    const lowerLidPivot = new THREE.Group();
+    const lowerLidGeo = new THREE.SphereGeometry(
+      0.101,
+      28,
+      14,
+      0,
+      Math.PI * 2,
+      Math.PI * 0.56,
+      Math.PI * 0.36,
+    );
+    const lowerLidMesh = new THREE.Mesh(lowerLidGeo, lidSkinMat);
+    lowerLidPivot.add(lowerLidMesh);
+
+    const lowerLash = new THREE.Mesh(
+      new THREE.TorusGeometry(0.099, 0.0042, 8, 24, Math.PI * 0.78),
+      lashMat,
+    );
+    lowerLash.rotation.set(Math.PI / 2, 0, Math.PI * 0.11);
+    lowerLash.position.set(0, -0.018, 0.002);
+    lowerLidPivot.add(lowerLash);
+
+    const lowerRestRotX = 0.36;
+    lowerLidPivot.rotation.x = lowerRestRotX;
+    eyeSocket.add(lowerLidPivot);
+    lowerLids.push({ group: lowerLidPivot, restRotX: lowerRestRotX });
+  }
+
+  // --- DETAILED 3D EARS ---
   const earSkinMat = new THREE.MeshPhysicalMaterial({
     color: 0xc98255,
-    roughness: 0.62,
+    roughness: 0.6,
     metalness: 0.0,
     clearcoat: 0.06,
     clearcoatRoughness: 0.68,
+    sheen: 0.28,
+    sheenRoughness: 0.6,
+    sheenColor: new THREE.Color(0xffb48e),
   });
   const earInnerMat = new THREE.MeshStandardMaterial({
-    color: 0x935330,
+    color: 0x91512e,
     roughness: 0.78,
   });
 
-  // Anatomically detailed 3D ears on left & right sides.
   for (const side of [-1, 1] as const) {
     const ear = createDetailedEar(THREE, side, earSkinMat, earInnerMat, sphereGeo);
     ear.position.set(side * (baseRx - 0.012), -0.032, -0.028);
@@ -547,123 +840,153 @@ const createDetailedRig = (
     headCore.add(ear);
   }
 
-  // Glossy 3D transparent cornea domes catching live specular glints as the head rotates.
-  const corneaMat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    transparent: true,
-    opacity: 0.055,
-    roughness: 0.04,
-    metalness: 0.0,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.02,
-    depthWrite: false,
-  });
-  const eyelidMat = new THREE.MeshPhysicalMaterial({
-    color: 0xca8558,
-    roughness: 0.62,
-    metalness: 0.0,
-  });
-  const eyelids: DetailedHeadRig["eyelids"] = [];
-
-  for (const side of [-1, 1]) {
-    const eyeX = side === -1 ? -0.188 : 0.198;
-    const eyeY = 0.034;
-
-    const cornea = new THREE.Mesh(
-      new THREE.SphereGeometry(0.095, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.48),
-      corneaMat,
-    );
-    cornea.position.set(eyeX, eyeY, 0.352);
-    cornea.rotation.set(Math.PI / 2, 0, side * 0.14);
-    cornea.scale.set(1.12, 1.0, 0.78);
-    headCore.add(cornea);
-
-    // Flush curved skin eyelid tucked inside the upper orbital crease for natural blinks.
-    const lid = new THREE.Mesh(
-      new THREE.SphereGeometry(0.102, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.48),
-      eyelidMat,
-    );
-    lid.position.set(eyeX, eyeY + 0.004, 0.328);
-    lid.scale.set(1.14, 0.88, 1.0);
-    const restRotX = -0.35;
-    lid.rotation.set(restRotX, side * 0.14, 0);
-    lid.visible = false;
-    headCore.add(lid);
-    eyelids.push({ mesh: lid, restRotX });
-  }
-
-  // Lush sculpted 3D wavy dark hair with procedural strand bump & silky specular sheen.
+  // --- ULTRA-DETAILED MULTI-LAYER 3D WAVY HAIR & SCULPTED 3D EYEBROWS ---
   const hairMat = new THREE.MeshPhysicalMaterial({
     map: hairColorMap,
-    bumpMap: hairBumpMap,
-    bumpScale: 0.018,
+    normalMap: hairNormalMap,
+    normalScale: new THREE.Vector2(0.95, 0.95),
     color: 0xffffff,
-    roughness: 0.42,
-    metalness: 0.03,
-    clearcoat: 0.28,
-    clearcoatRoughness: 0.42,
+    roughness: 0.4,
+    metalness: 0.04,
+    clearcoat: 0.32,
+    clearcoatRoughness: 0.4,
   });
 
+  // Sculpted 3D arched eyebrows that lift subtly on hover!
+  const eyebrows: DetailedHeadRig["eyebrows"] = [];
+  for (const side of [-1, 1] as const) {
+    const browPts: Vec3[] = [
+      [side * 0.085, 0.168, 0.448],
+      [side * 0.185, 0.182, 0.428],
+      [side * 0.282, 0.166, 0.376],
+      [side * 0.335, 0.145, 0.322],
+    ];
+    const browGeo = createTaperedHairLockGeometry(THREE, browPts, 0.026, 0.014, 18, 10, 0.05);
+    const browMesh = new THREE.Mesh(browGeo, hairMat);
+    headCore.add(browMesh);
+    eyebrows.push({ mesh: browMesh, baseY: 0 });
+  }
+
+  // Continuous sculpted wavy hair crown cap.
   const hairCrown = new THREE.Mesh(
     createSculptedHairCrownGeometry(THREE, baseRx, baseRy, baseRz),
     hairMat,
   );
   headCore.add(hairCrown);
 
-  // Fine tapered 3D sculpted wavy locks creating the iconic Pixar layered top & forehead sweep.
-  const sculptedLocks: Array<{ pts: Vec3[]; rx: number; ry: number }> = [
-    // Iconic front-left-to-right wavy swoop cresting cleanly above the natural hairline.
+  // 16 tapered, fluted, multi-layered sculpted 3D wavy locks forming Sasithar's rich hairstyle!
+  const sculptedLocks: Array<{ pts: Vec3[]; rx: number; ry: number; twist?: number }> = [
+    // Front hairline wavy swoop layers (sweeping left-to-right above natural forehead hairline)
     {
-      pts: [[-0.41, 0.39, 0.2], [-0.18, 0.56, 0.3], [0.1, 0.59, 0.26], [0.36, 0.49, 0.14], [0.46, 0.31, 0.02]],
-      rx: 0.095,
-      ry: 0.068,
+      pts: [[-0.42, 0.38, 0.22], [-0.18, 0.56, 0.31], [0.1, 0.59, 0.27], [0.36, 0.49, 0.15], [0.46, 0.31, 0.02]],
+      rx: 0.088,
+      ry: 0.062,
+      twist: 0.35,
     },
-    // High voluminous crown wave.
     {
-      pts: [[-0.35, 0.51, 0.08], [-0.06, 0.69, 0.12], [0.22, 0.66, 0.06], [0.43, 0.48, -0.06]],
-      rx: 0.11,
-      ry: 0.08,
+      pts: [[-0.36, 0.42, 0.3], [-0.15, 0.47, 0.37], [0.06, 0.51, 0.35], [0.24, 0.52, 0.28]],
+      rx: 0.056,
+      ry: 0.04,
+      twist: 0.3,
     },
-    // Secondary front swept curl framing the upper-left forehead part.
     {
-      pts: [[-0.34, 0.42, 0.3], [-0.14, 0.47, 0.36], [0.06, 0.51, 0.34], [0.22, 0.52, 0.28]],
+      pts: [[-0.24, 0.46, 0.35], [-0.04, 0.56, 0.34], [0.18, 0.57, 0.29], [0.38, 0.46, 0.17]],
       rx: 0.062,
       ry: 0.044,
+      twist: 0.28,
     },
-    // Mid-crown counter-wave adding layered depth from 3/4 and top-down angles.
     {
-      pts: [[-0.39, 0.54, -0.1], [-0.08, 0.71, -0.08], [0.24, 0.65, -0.14], [0.44, 0.44, -0.2]],
-      rx: 0.115,
-      ry: 0.082,
+      pts: [[-0.44, 0.35, 0.16], [-0.28, 0.49, 0.28], [-0.08, 0.52, 0.33]],
+      rx: 0.052,
+      ry: 0.038,
+      twist: 0.25,
     },
-    // Upper-back wave lock for clean 3D silhouette when turned sharply sideways.
+    // Voluminous layered crown waves
     {
-      pts: [[-0.36, 0.44, -0.28], [0.0, 0.61, -0.32], [0.36, 0.42, -0.28]],
-      rx: 0.11,
-      ry: 0.075,
+      pts: [[-0.38, 0.5, 0.1], [-0.08, 0.69, 0.14], [0.22, 0.67, 0.08], [0.44, 0.48, -0.05]],
+      rx: 0.102,
+      ry: 0.074,
+      twist: 0.32,
     },
-    // Left & right tapered temple sweeps curving neatly down above the 3D ears.
     {
-      pts: [[-0.44, 0.42, 0.14], [-0.51, 0.24, 0.08], [-0.48, 0.06, -0.02]],
+      pts: [[-0.3, 0.58, 0.04], [0.02, 0.72, 0.03], [0.3, 0.62, -0.04], [0.45, 0.42, -0.12]],
+      rx: 0.095,
+      ry: 0.068,
+      twist: 0.28,
+    },
+    {
+      pts: [[-0.41, 0.52, -0.08], [-0.1, 0.71, -0.08], [0.22, 0.66, -0.14], [0.44, 0.45, -0.2]],
+      rx: 0.108,
+      ry: 0.076,
+      twist: 0.3,
+    },
+    {
+      pts: [[-0.22, 0.64, 0.18], [0.06, 0.71, 0.17], [0.31, 0.59, 0.1]],
       rx: 0.068,
-      ry: 0.052,
+      ry: 0.048,
+      twist: 0.24,
     },
     {
-      pts: [[0.44, 0.42, 0.14], [0.51, 0.24, 0.08], [0.48, 0.06, -0.02]],
-      rx: 0.068,
-      ry: 0.052,
+      pts: [[-0.44, 0.44, 0.02], [-0.26, 0.64, -0.02], [0.04, 0.7, -0.12]],
+      rx: 0.076,
+      ry: 0.055,
+      twist: 0.25,
+    },
+    // Back-crown & occipital waves (rich 3D thickness during sideways turns!)
+    {
+      pts: [[-0.38, 0.46, -0.26], [0.0, 0.63, -0.32], [0.38, 0.44, -0.26]],
+      rx: 0.106,
+      ry: 0.074,
+      twist: 0.25,
+    },
+    {
+      pts: [[-0.42, 0.28, -0.32], [0.0, 0.44, -0.4], [0.42, 0.26, -0.32]],
+      rx: 0.095,
+      ry: 0.068,
+      twist: 0.2,
+    },
+    {
+      pts: [[-0.36, 0.1, -0.36], [0.0, 0.22, -0.43], [0.36, 0.08, -0.36]],
+      rx: 0.088,
+      ry: 0.062,
+      twist: 0.18,
+    },
+    // Sculpted left & right temple waves & tapered sideburns tucking cleanly around the 3D ears
+    {
+      pts: [[-0.44, 0.42, 0.15], [-0.51, 0.25, 0.09], [-0.48, 0.07, 0.02]],
+      rx: 0.062,
+      ry: 0.046,
+      twist: 0.18,
+    },
+    {
+      pts: [[0.44, 0.42, 0.15], [0.51, 0.25, 0.09], [0.48, 0.07, 0.02]],
+      rx: 0.062,
+      ry: 0.046,
+      twist: 0.18,
+    },
+    {
+      pts: [[-0.46, 0.34, -0.02], [-0.52, 0.16, -0.14], [-0.46, -0.06, -0.22]],
+      rx: 0.064,
+      ry: 0.048,
+      twist: 0.15,
+    },
+    {
+      pts: [[0.46, 0.34, -0.02], [0.52, 0.16, -0.14], [0.46, -0.06, -0.22]],
+      rx: 0.064,
+      ry: 0.048,
+      twist: 0.15,
     },
   ];
 
   for (const lock of sculptedLocks) {
     const lockMesh = new THREE.Mesh(
-      createTaperedHairLockGeometry(THREE, lock.pts, lock.rx, lock.ry),
+      createTaperedHairLockGeometry(THREE, lock.pts, lock.rx, lock.ry, 26, 12, lock.twist ?? 0.25),
       hairMat,
     );
     headCore.add(lockMesh);
   }
 
-  return { root, headPivot, eyelids, textures };
+  return { root, headPivot, eyeballs, upperLids, lowerLids, eyebrows, textures };
 };
 
 const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
@@ -694,16 +1017,16 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
     const initialize = async () => {
       try {
         const THREE = await import("three");
-        const [bodyTex, headColorTex, headBumpTex, headRoughTex] = await Promise.all([
+        const [bodyTex, headColorTex, headNormalTex, headRoughTex] = await Promise.all([
           loadTexture(THREE, bodyTextureUrl, true),
           loadTexture(THREE, headWrapUrl, true),
-          loadTexture(THREE, headBumpUrl, false),
+          loadTexture(THREE, headNormalUrl, false),
           loadTexture(THREE, headRoughUrl, false),
         ]);
         if (disposed || !canvasRef.current || !button) {
           bodyTex.dispose();
           headColorTex.dispose();
-          headBumpTex.dispose();
+          headNormalTex.dispose();
           headRoughTex.dispose();
           return;
         }
@@ -723,15 +1046,15 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
 
         scene = new THREE.Scene();
 
-        // Calibrated studio portrait lighting matching the Pixar body's warm soft illumination.
-        scene.add(new THREE.HemisphereLight(0xfff9f2, 0x30333d, 1.4));
-        const keyLight = new THREE.DirectionalLight(0xfff5ea, 1.3);
+        // Warm Pixar 3-point studio lighting + crisp blue rim highlight on the 3D hair & ears.
+        scene.add(new THREE.HemisphereLight(0xfff9f2, 0x30333d, 1.38));
+        const keyLight = new THREE.DirectionalLight(0xfff5ea, 1.35);
         keyLight.position.set(-2.6, 4.6, 5.4);
         scene.add(keyLight);
-        const rimLight = new THREE.DirectionalLight(0xa8c6ff, 1.1);
+        const rimLight = new THREE.DirectionalLight(0xa8c6ff, 1.2);
         rimLight.position.set(3.6, 3.0, -3.2);
         scene.add(rimLight);
-        const fillLight = new THREE.DirectionalLight(0xffe7d1, 0.58);
+        const fillLight = new THREE.DirectionalLight(0xffe7d1, 0.56);
         fillLight.position.set(3.2, 1.4, 3.4);
         scene.add(fillLight);
 
@@ -739,7 +1062,7 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
         camera.position.set(0, 0.04, 8.95);
         camera.lookAt(0, 0.04, 0);
 
-        const rig = createDetailedRig(THREE, bodyTex, headColorTex, headBumpTex, headRoughTex);
+        const rig = createDetailedRig(THREE, bodyTex, headColorTex, headNormalTex, headRoughTex);
         loadedTextures = rig.textures;
         scene.add(rig.root);
 
@@ -800,7 +1123,7 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
         const clock = new THREE.Clock();
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         let elapsed = 0;
-        let nextBlink = 3.4;
+        let nextBlink = 3.2;
 
         const animate = () => {
           if (!renderer || !scene || disposed || document.hidden) {
@@ -817,47 +1140,62 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
           const horizontalDepth = Math.max(bounds.width * 2.1, window.innerWidth * 0.085);
           const verticalDepth = Math.max(bounds.height * 0.9, window.innerHeight * 0.085);
 
-          // Blend gentle idle look-around when idle; lock cleanly onto cursor the instant it moves.
+          // Blend gentle idle look-around when idle; lock cleanly onto cursor on pointer move.
           const idleSeconds = lastPointerMoveAt ? (performance.now() - lastPointerMoveAt) / 1000 : 10;
           const idleWeight = reducedMotion ? 0 : smoothstep(3.5, 5.5, idleSeconds);
 
-          const cursorYaw = clamp(Math.atan2(pointerX - centerX, horizontalDepth), -0.66, 0.66);
+          const cursorYaw = clamp(Math.atan2(pointerX - centerX, horizontalDepth), -0.68, 0.68);
           const cursorPitch = clamp(Math.atan2(pointerY - eyeLineY, verticalDepth), -0.42, 0.42);
-          const idleYaw = Math.sin(elapsed * 0.85) * 0.3;
-          const idlePitch = Math.sin(elapsed * 1.18) * 0.08;
+          const idleYaw = Math.sin(elapsed * 0.85) * 0.32;
+          const idlePitch = Math.sin(elapsed * 1.18) * 0.085;
 
-          const headYaw = cursorYaw * (1 - idleWeight) + idleYaw * idleWeight;
-          const headPitch = cursorPitch * (1 - idleWeight) + idlePitch * idleWeight;
-          const headRoll = -headYaw * 0.13;
-          const smooth = reducedMotion ? 1 : 1 - Math.exp(-9 * delta);
+          const lookYaw = cursorYaw * (1 - idleWeight) + idleYaw * idleWeight;
+          const lookPitch = cursorPitch * (1 - idleWeight) + idlePitch * idleWeight;
+          const headRoll = -lookYaw * 0.12;
 
-          // ONLY the 3D head rotates; the Pixar cartoon body stays rock-steady!
-          rig.headPivot.rotation.y += (headYaw - rig.headPivot.rotation.y) * smooth;
-          rig.headPivot.rotation.x += (headPitch - rig.headPivot.rotation.x) * smooth;
-          rig.headPivot.rotation.z += (headRoll - rig.headPivot.rotation.z) * smooth;
+          const headSmooth = reducedMotion ? 1 : 1 - Math.exp(-8.5 * delta);
+          const eyeSmooth = reducedMotion ? 1 : 1 - Math.exp(-15 * delta);
 
-          // Subtle natural 3D eyelid blink every few seconds.
+          // ONLY the 3D head rotates; the Pixar cartoon body remains stationary!
+          rig.headPivot.rotation.y += (lookYaw * 0.78 - rig.headPivot.rotation.y) * headSmooth;
+          rig.headPivot.rotation.x += (lookPitch * 0.78 - rig.headPivot.rotation.x) * headSmooth;
+          rig.headPivot.rotation.z += (headRoll - rig.headPivot.rotation.z) * headSmooth;
+
+          // 3D eyeballs dart smoothly ahead of the head turn to lock directly onto your cursor!
+          const targetEyeYaw = clamp(lookYaw * 0.36, -0.28, 0.28);
+          const targetEyePitch = clamp(lookPitch * 0.34, -0.2, 0.2);
+          for (const eyeball of rig.eyeballs) {
+            eyeball.rotation.y += (targetEyeYaw - eyeball.rotation.y) * eyeSmooth;
+            eyeball.rotation.x += (targetEyePitch - eyeball.rotation.x) * eyeSmooth;
+          }
+
+          // Subtle expressive 3D eyebrow raise when hovering or glancing upward.
+          const targetBrowLift = (hovering ? 0.011 : 0) + Math.max(0, -lookPitch) * 0.014;
+          for (const brow of rig.eyebrows) {
+            brow.mesh.position.y += (brow.baseY + targetBrowLift - brow.mesh.position.y) * headSmooth;
+          }
+
+          // Natural coordinated 3D eyelid blink (upper lid sweeps down, lower lid nudges up slightly).
+          let blink = 0;
           if (!reducedMotion) {
             const blinkTime = elapsed - nextBlink;
-            if (blinkTime >= 0 && blinkTime <= 0.15) {
-              const blink = Math.sin((blinkTime / 0.15) * Math.PI);
-              for (const lid of rig.eyelids) {
-                lid.mesh.visible = true;
-                lid.mesh.rotation.x = lid.restRotX + blink * 0.78;
-              }
-            } else {
-              for (const lid of rig.eyelids) {
-                lid.mesh.visible = false;
-                lid.mesh.rotation.x = lid.restRotX;
-              }
-              if (blinkTime > 0.15) {
-                nextBlink = elapsed + 3.2 + Math.random() * 2.5;
-              }
+            if (blinkTime >= 0 && blinkTime <= 0.16) {
+              blink = Math.sin((blinkTime / 0.16) * Math.PI);
+            } else if (blinkTime > 0.16) {
+              nextBlink = elapsed + 3.0 + Math.random() * 2.6;
             }
+          }
+          // Upper lid also subtly follows vertical gaze (opens wider looking up, relaxes looking down).
+          const gazeLidOffset = targetEyePitch * 0.42;
+          for (const lid of rig.upperLids) {
+            lid.group.rotation.x = lid.restRotX + gazeLidOffset + blink * 0.92;
+          }
+          for (const lid of rig.lowerLids) {
+            lid.group.rotation.x = lid.restRotX + gazeLidOffset * 0.25 - blink * 0.18;
           }
 
           rig.root.scale.setScalar(
-            rig.root.scale.x + ((hovering ? 1.045 : 1) - rig.root.scale.x) * smooth,
+            rig.root.scale.x + ((hovering ? 1.045 : 1) - rig.root.scale.x) * headSmooth,
           );
 
           renderer.render(scene, camera);
