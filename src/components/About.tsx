@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
-import { GraduationCap, Briefcase, Code, Brain, Smartphone, Database, Pin } from "lucide-react";
+import { GraduationCap, Briefcase, Code, Brain, Smartphone, Database } from "lucide-react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
+import PushPin, { getPinColorForTone } from "@/components/PushPin";
 
 const studioNotes = [
   {
@@ -153,7 +154,7 @@ const About = () => {
                 data-note-index={index + 1}
                 style={{ "--note-index": index } as CSSProperties}
               >
-                <Pin className="library-note-pin" size={18} strokeWidth={1.8} aria-hidden="true" />
+                <PushPin color={getPinColorForTone(note.tone, index)} size={26} className="library-note-pin" />
                 <p className="library-note-line">“{note.line}”</p>
                 <p className="library-note-source">Pinned · <span>{note.label}</span></p>
               </article>

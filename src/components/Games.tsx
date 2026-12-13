@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from "react";
-import { Gamepad2, Star, Calendar, Play, Pin, ChevronDown, ChevronUp } from "lucide-react";
+import { Gamepad2, Star, Calendar, Play, ChevronDown, ChevronUp } from "lucide-react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
+import PushPin, { getPinColorForTone } from "@/components/PushPin";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -309,7 +310,7 @@ const Games = () => {
                   data-note-index={index + 1}
                   style={{ "--note-index": index } as CSSProperties}
                 >
-                  <Pin className="library-note-pin" size={18} strokeWidth={1.8} aria-hidden="true" />
+                  <PushPin color={getPinColorForTone(note.tone, index)} size={26} className="library-note-pin" />
                   <p className="library-note-line">“{note.line}”</p>
                   <p className="library-note-source">Inspired by <span>{note.game}</span></p>
                 </article>

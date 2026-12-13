@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Facebook, Github, Instagram, Linkedin, Phone, Pin, Play, Shuffle } from "lucide-react";
+import { Facebook, Github, Instagram, Linkedin, Phone, Play, Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
+import PushPin, { getPinColorForTone } from "@/components/PushPin";
 import profileHeroCutout from "@/assets/profile-hero-cutout.webp";
 
 const socials = [
@@ -183,9 +184,11 @@ const Hero = ({ startTyping = true }: { startTyping?: boolean }) => {
               </Button>
             </div>
             <div className="hero-notes-grid" aria-live="polite" aria-relevant="additions text">
-              {heroNotes.map((note) => (
+              {heroNotes.map((note, index) => (
                 <article key={note.id} className="hero-sticky-note" data-tone={note.tone}>
-                  <span className="hero-note-pin" aria-hidden="true"><Pin size={14} strokeWidth={2.4} /></span>
+                  <span className="hero-note-pin" aria-hidden="true">
+                    <PushPin color={getPinColorForTone(note.tone, index)} size={22} />
+                  </span>
                   <p>{note.text}</p>
                   <span className="hero-note-source">{note.source}</span>
                 </article>
@@ -195,21 +198,22 @@ const Hero = ({ startTyping = true }: { startTyping?: boolean }) => {
         </div>
 
         <div className="hero-visual-column mx-auto flex w-full max-w-[30rem] flex-col gap-5 lg:col-span-5 lg:max-w-none lg:gap-6">
-          <div className="hero-composite relative aspect-[0.96] w-full sm:aspect-square">
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 rounded-[2rem] border border-border/70 bg-gradient-to-br from-card/80 via-background/60 to-primary/5 shadow-[inset_0_1px_0_hsl(var(--foreground)/0.05)]"
-            />
-            <div aria-hidden="true" className="absolute inset-[18%] rounded-full bg-primary/10 blur-3xl" />
-            <div aria-hidden="true" className="absolute inset-x-[12%] bottom-[12%] h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
-            <img
-              src={profileHeroCutout}
-              alt="Portrait of Sasithar"
-              decoding="async"
-              fetchPriority="high"
-              className="hero-art-image absolute inset-0 z-10 h-full w-full object-contain object-center"
-            />
-
+          <div className="hero-composite hero-dp-board relative aspect-[0.96] w-full sm:aspect-square">
+            <figure className="hero-photo-card">
+              <span className="hero-photo-pin" aria-hidden="true">
+                <PushPin color="cherry" size={34} />
+              </span>
+              <div className="hero-photo-frame">
+                <img
+                  src={profileHeroCutout}
+                  alt="Portrait of Sasithar"
+                  decoding="async"
+                  fetchPriority="high"
+                  className="hero-photo-image"
+                />
+              </div>
+              <figcaption className="hero-photo-caption">Sasithar M.</figcaption>
+            </figure>
           </div>
           <div className="hero-showreel-card relative aspect-video w-full overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_1.5rem_3rem_hsl(var(--background)/0.45)]">
             <video

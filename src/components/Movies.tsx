@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
-import { Play, Calendar, ChevronDown, ChevronUp, ExternalLink, Clapperboard, Film, Pin, Heart, Search, X } from "lucide-react";
+import { Play, Calendar, ChevronDown, ChevronUp, ExternalLink, Clapperboard, Film, Heart, Search, X } from "lucide-react";
+import PushPin, { getPinColorForTone } from "@/components/PushPin";
 import { Card } from "@/components/ui/card";
 import {
   Dialog,
@@ -505,7 +506,7 @@ const Movies = () => {
                   data-note-index={index + 1}
                   style={{ "--note-index": index } as CSSProperties}
                 >
-                  <Pin className="library-note-pin" size={18} strokeWidth={1.8} aria-hidden="true" />
+                  <PushPin color={getPinColorForTone(note.tone, index)} size={26} className="library-note-pin" />
                   <p className="library-note-line">“{note.line}”</p>
                   <p className="library-note-source">Inspired by <span>{note.movie}</span></p>
                 </article>

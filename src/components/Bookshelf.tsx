@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type TouchEvent as ReactTouchEvent } from "react";
-import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, LayoutGrid, Library, Pin, Search, Sparkles, X } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, LayoutGrid, Library, Search, Sparkles, X } from "lucide-react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
+import PushPin, { getPinColorForTone } from "@/components/PushPin";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -550,7 +551,7 @@ const Bookshelf = () => {
                     data-note-index={index + 1}
                     style={{ "--note-index": index } as CSSProperties}
                   >
-                    <Pin className="library-note-pin" size={18} strokeWidth={1.8} aria-hidden="true" />
+                    <PushPin color={getPinColorForTone(note.tone, index)} size={26} className="library-note-pin" />
                     <p className="library-note-line">“{note.line}”</p>
                     <p className="library-note-source">Inspired by <span>{note.book}</span></p>
                   </article>
