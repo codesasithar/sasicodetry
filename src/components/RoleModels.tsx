@@ -1,7 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { ChevronDown, ChevronUp, Lightbulb } from "lucide-react";
 import PushPin, { getPinColorForTone } from "@/components/PushPin";
 
@@ -630,24 +629,6 @@ const RoleModels = () => {
   const [selectedModel, setSelectedModel] = useState<RoleModel | null>(null);
   const [notesExpanded, setNotesExpanded] = useState(false);
 
-
-  const getCategoryColor = (category: string) => {
-    const colors = {
-      Innovation: "bg-primary/10 text-primary-glow border-primary/20",
-      Science: "bg-primary/10 text-primary-glow border-primary/20",
-      Arts: "bg-primary/10 text-primary-glow border-primary/20",
-      Leadership: "bg-primary/10 text-primary-glow border-primary/20",
-      Discipline: "bg-primary/10 text-primary-glow border-primary/20",
-      Courage: "bg-primary/10 text-primary-glow border-primary/20",
-      Resilience: "bg-primary/10 text-primary-glow border-primary/20",
-      Entertainment: "bg-primary/10 text-primary-glow border-primary/20",
-      Cinema: "bg-primary/10 text-primary-glow border-primary/20",
-      "Visual Arts": "bg-primary/10 text-primary-glow border-primary/20",
-      Humility: "bg-primary/10 text-primary-glow border-primary/20"
-    };
-    return colors[category as keyof typeof colors] || "bg-muted text-muted-foreground border-border";
-  };
-
   return (
     <section id="role-models" className="section-container bg-background">
       <div className="mx-auto w-full max-w-7xl">
@@ -663,89 +644,97 @@ const RoleModels = () => {
           </p>
         </div>
 
-        <div className="mb-12 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-          {roleModels.map((model) => {
-            const isSelected = selectedModel?.id === model.id;
+        <div className="role-models-board mb-12">
+          <div className="role-models-grid">
+            {roleModels.map((model, index) => {
+              const isSelected = selectedModel?.id === model.id;
 
-            return (
-              <Card 
-                key={model.id}
-                className={`group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:shadow-primary/20 hover:-translate-y-2 bg-card/50 backdrop-blur border-border/50 ${isSelected ? 'sm:col-span-2 lg:col-span-3 ring-2 ring-primary shadow-2xl shadow-primary/30' : ''}`}
-                onClick={() => setSelectedModel(isSelected ? null : model)}
-                aria-expanded={isSelected}
-              >
-                <CardContent className="p-4 sm:p-6">
-                  <div className={isSelected ? "grid gap-6 lg:grid-cols-[minmax(240px,320px)_1fr] lg:items-start" : ""}>
+              return (
+                <article
+                  key={model.id}
+                  role="button"
+                  tabIndex={0}
+                  data-selected={isSelected ? "true" : undefined}
+                  className={`role-photo-card group ${isSelected ? "sm:col-span-2 lg:col-span-3" : ""}`}
+                  onClick={() => setSelectedModel(isSelected ? null : model)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setSelectedModel(isSelected ? null : model);
+                    }
+                  }}
+                  aria-expanded={isSelected}
+                >
+                  <span className="role-photo-pin" aria-hidden="true">
+                    <PushPin color={getPinColorForTone(undefined, index)} size={30} />
+                  </span>
+
+                  <div className={isSelected ? "grid gap-6 lg:grid-cols-[minmax(220px,280px)_1fr] lg:items-start" : ""}>
                     <div>
-                      <div className="relative mb-3 sm:mb-4 aspect-[3/4] overflow-hidden rounded-lg bg-muted/30">
+                      <div className="role-photo-frame">
                         <img
                           src={model.image}
                           alt={model.name}
-                          className="h-full w-full object-contain object-center"
+                          className="role-photo-image"
                           loading="lazy"
                           decoding="async"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                       </div>
-                    
-                      <div className="text-center">
-                        <h3 className="text-lg sm:text-xl font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">
-                          {model.name}
-                        </h3>
-                        <p className="text-xs sm:text-sm text-muted-foreground mb-3">{model.title}</p>
-                        <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium border ${getCategoryColor(model.category)}`}>
-                          {model.category}
-                        </span>
+
+                      <div className="role-photo-caption">
+                        <h3 className="role-photo-name">{model.name}</h3>
+                        <p className="role-photo-role">{model.title}</p>
+                        <span className="role-photo-badge">{model.category}</span>
                       </div>
                     </div>
 
                     <div
                       className={`grid transition-all duration-500 ease-in-out ${
                         isSelected
-                          ? 'grid-rows-[1fr] opacity-100 mt-0'
-                          : 'grid-rows-[0fr] opacity-0'
+                          ? "grid-rows-[1fr] opacity-100 mt-0"
+                          : "grid-rows-[0fr] opacity-0"
                       }`}
                       aria-hidden={!isSelected}
                     >
                       <div className="overflow-hidden">
                         <div
-                          className={`rounded-lg border border-primary/30 bg-background/40 p-5 sm:p-6 text-left transition-transform duration-500 ease-out ${
-                            isSelected ? 'translate-y-0' : '-translate-y-2'
+                          className={`role-photo-details transition-transform duration-500 ease-out ${
+                            isSelected ? "translate-y-0" : "-translate-y-2"
                           }`}
                         >
                           <div className="mb-4">
-                            <h3 className="text-2xl sm:text-3xl font-bold text-foreground mb-1">{model.name}</h3>
-                            <p className="text-base sm:text-lg text-muted-foreground mb-1">{model.title}</p>
-                            <p className="text-sm text-primary/80 font-mono">{model.lifespan}</p>
+                            <h3 className="mb-1 text-2xl font-bold text-[#2b1e16] sm:text-3xl">{model.name}</h3>
+                            <p className="mb-1 text-base text-[#5a4536] sm:text-lg">{model.title}</p>
+                            <p className="font-mono text-sm font-medium text-[#8b4a26]">{model.lifespan}</p>
                           </div>
 
-                          <div className="pt-4 border-t border-border/30 mb-5">
-                            <h4 className="text-base sm:text-lg font-semibold text-foreground mb-2">Why They Inspire Me</h4>
-                            <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+                          <div className="mb-5 border-t border-[#d8cbb9] pt-4">
+                            <h4 className="mb-2 text-base font-semibold text-[#2b1e16] sm:text-lg">Why They Inspire Me</h4>
+                            <p className="text-sm leading-relaxed text-[#46362b] sm:text-base">
                               {model.introduction}
                             </p>
                           </div>
 
-                          <div className="pt-4 border-t border-border/30">
-                            <h4 className="text-base sm:text-lg font-semibold text-foreground mb-3">Key Achievements</h4>
+                          <div className="border-t border-[#d8cbb9] pt-4">
+                            <h4 className="mb-3 text-base font-semibold text-[#2b1e16] sm:text-lg">Key Achievements</h4>
                             <ul className="space-y-2">
                               {(model.achievements ?? []).map((a, i) => (
-                                <li key={i} className="flex items-start gap-2 text-sm sm:text-base text-muted-foreground">
-                                  <span className="text-primary mt-1">▸</span>
+                                <li key={i} className="flex items-start gap-2 text-sm text-[#46362b] sm:text-base">
+                                  <span className="mt-1 text-[#b8442a]">▸</span>
                                   <span>{a}</span>
                                 </li>
                               ))}
                             </ul>
                           </div>
                           {model.photoAttribution && (
-                            <p className="mt-4 text-xs text-muted-foreground">
+                            <p className="mt-4 text-xs text-[#6f5b4d]">
                               Portrait by {model.photoAttribution.author} · licensed under{" "}
                               <a
                                 href={model.photoAttribution.licenseUrl}
                                 target="_blank"
                                 rel="noreferrer"
                                 onClick={(event) => event.stopPropagation()}
-                                className="underline underline-offset-2"
+                                className="underline underline-offset-2 hover:text-[#2b1e16]"
                               >
                                 {model.photoAttribution.license}
                               </a>
@@ -755,10 +744,10 @@ const RoleModels = () => {
                       </div>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
-            );
-          })}
+                </article>
+              );
+            })}
+          </div>
         </div>
 
         {/* Pinned quotes from the role models */}
