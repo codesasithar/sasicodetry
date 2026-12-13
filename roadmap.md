@@ -6,7 +6,7 @@
     },
     {
       "title": "Refresh ScanYou portfolio screenshots from the live project",
-      "status": "in_progress"
+      "status": "done"
     }
   ]
 }

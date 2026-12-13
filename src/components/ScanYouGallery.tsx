@@ -1,33 +1,33 @@
 const screenshots = [
   {
-    src: "/images/scanyou/workspace-landing.png",
-    alt: "ScanYou private cloud workspace sign-in screen with 4 on-device AI studio launchers",
-    label: "Workspace launcher",
+    src: "/images/scanyou/workspace-home.png",
+    alt: "ScanYou Clinical White workspace dashboard with ScanAI Auto uploader, summary cards, daily preventive habits, and 3D anatomy atlas entry",
+    label: "Workspace home",
   },
   {
-    src: "/images/scanyou/alzheimer-studio.png",
-    alt: "ScanYou Early Alzheimer's MRI Prediction studio with 3-model CNN ensemble and upload dropzone",
-    label: "Alzheimer's MRI AI",
+    src: "/images/scanyou/scanai-auto.png",
+    alt: "ScanYou ScanAI Auto universal on-device dropzone for brain MRIs, eye photos, lab reports, and ICU vitals files",
+    label: "ScanAI Auto",
   },
   {
-    src: "/images/scanyou/retinopathy-studio.png",
-    alt: "ScanYou Diabetic Retinopathy Fundus AI studio with 5-stage ICDR grading and CAM overlay",
-    label: "Retinopathy AI",
+    src: "/images/scanyou/anatomy-3d-body.png",
+    alt: "ScanYou interactive 3D Human Anatomy full-body viewer with organ highlighting and scan localization panel",
+    label: "3D Human Anatomy",
+  },
+  {
+    src: "/images/scanyou/brain-3d-atlas.png",
+    alt: "ScanYou interactive 3D Brain Atlas highlighting the Hippocampus and Temporal Lobe with condition walkthrough",
+    label: "3D Brain Atlas",
   },
   {
     src: "/images/scanyou/ckd-analysis.png",
-    alt: "ScanYou live on-device CKD Kidney AI analysis showing score 1.000, eGFR 17 G4, and plain-language summary",
-    label: "CKD live inference",
+    alt: "ScanYou Kidney Health Check showing populated lab inputs alongside an on-device risk gauge and plain-language summary",
+    label: "Kidney AI check",
   },
   {
-    src: "/images/scanyou/sepsis-analysis.png",
-    alt: "ScanYou live on-device Sepsis ICU AI temporal analysis showing 3-model ensemble score and qSOFA/SIRS metrics",
-    label: "Sepsis ICU AI",
-  },
-  {
-    src: "/images/scanyou/how-it-works.png",
-    alt: "ScanYou interactive How it works walkthrough with four feature guide cards",
-    label: "How it works",
+    src: "/images/scanyou/retinopathy-studio.png",
+    alt: "ScanYou Eye Scan Check studio with retinal photo upload and embedded interactive 3D Ophthalmology Atlas",
+    label: "Eye AI & 3D Atlas",
   },
 ];
 
