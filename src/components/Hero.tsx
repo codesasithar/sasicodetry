@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Facebook, Github, Instagram, Linkedin, Phone, Play, Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import MobileTypingReveal from "@/components/MobileTypingReveal";
+import PencilWritingReveal from "@/components/PencilWritingReveal";
 import PushPin, { getPinColorForTone } from "@/components/PushPin";
 import profileHeroCutout from "@/assets/profile-hero-cutout.webp";
 
@@ -58,34 +58,8 @@ const Hero = ({ startTyping = true }: { startTyping?: boolean }) => {
   const [showreelPlaying, setShowreelPlaying] = useState(false);
   const [showreelUnavailable, setShowreelUnavailable] = useState(false);
   const [heroNotes, setHeroNotes] = useState(() => pickHeroNotes());
-  const [canAnimateTitle, setCanAnimateTitle] = useState(
-    () => typeof window !== "undefined" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-  const [typedCount, setTypedCount] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? ROLE_TITLE.length
-      : 0
-  );
   const reelStatus = showreelPlaying ? "Now playing" : showreelUnavailable ? "Playback unavailable" : "Ready to play";
 
-  useEffect(() => {
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const syncMotionPreference = () => {
-      const shouldAnimate = !reducedMotion.matches;
-      setCanAnimateTitle(shouldAnimate);
-      if (!shouldAnimate) setTypedCount(ROLE_TITLE.length);
-    };
-
-    syncMotionPreference();
-    reducedMotion.addEventListener("change", syncMotionPreference);
-    return () => reducedMotion.removeEventListener("change", syncMotionPreference);
-  }, []);
-
-  useEffect(() => {
-    if (!startTyping || !canAnimateTitle || typedCount >= ROLE_TITLE.length) return;
-    const timer = window.setTimeout(() => setTypedCount((count) => count + 1), 72);
-    return () => window.clearTimeout(timer);
-  }, [canAnimateTitle, startTyping, typedCount]);
   const scrollToProjects = () => {
     const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.getElementById("projects")?.scrollIntoView({
@@ -122,21 +96,17 @@ const Hero = ({ startTyping = true }: { startTyping?: boolean }) => {
             aria-label="Portfolio"
             className="mb-0 mt-5 max-w-[11ch] text-5xl font-semibold leading-[0.92] tracking-[-0.06em] text-foreground min-[380px]:text-6xl sm:mt-6 sm:text-7xl xl:text-8xl"
           >
-            <span className="block text-primary" aria-hidden="true">
-              <span className="inline-grid align-baseline">
-                <span className="col-start-1 row-start-1" style={{ gridArea: "1 / 1", visibility: "hidden" }}>Portfolio</span>
-                <span className="col-start-1 row-start-1 whitespace-nowrap" style={{ gridArea: "1 / 1" }}>
-                  {ROLE_TITLE.slice(0, typedCount)}
-                  {typedCount < ROLE_TITLE.length && <span className="hero-title-cursor" aria-hidden="true" />}
-                </span>
-              </span>
+            <span className="block text-primary">
+              <PencilWritingReveal ready={startTyping} startDelay={90} underlineStroke>
+                {ROLE_TITLE}
+              </PencilWritingReveal>
             </span>
           </h1>
 
           <p className="mb-0 mt-5 max-w-md text-base leading-relaxed text-muted-foreground sm:mt-6 sm:text-lg">
-            <MobileTypingReveal startDelay={700}>
+            <PencilWritingReveal ready={startTyping} startDelay={1480}>
               2+ years of hands-on experience. 5+ projects built and deployed.
-            </MobileTypingReveal>
+            </PencilWritingReveal>
           </p>
 
           <div className="mt-7 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:items-center sm:gap-8">

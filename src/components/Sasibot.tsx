@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Send, X } from "lucide-react";
-import botAvatar from "@/assets/sasibot-caricature.jpg";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type SasibotProps = { open: boolean; onClose: () => void };
@@ -155,17 +154,11 @@ const Sasibot = ({ open, onClose }: SasibotProps) => {
         }
       }}
       className={
-        "sasibot-panel fixed z-[9998] flex max-h-[min(78vh,42rem)] w-[calc(100vw-1.5rem)] max-w-[25rem] origin-bottom-right flex-col overflow-hidden rounded-[1.6rem] border border-primary/20 bg-background/95 text-foreground shadow-2xl shadow-primary/10 backdrop-blur-2xl transition-all duration-300 " +
+        "sasibot-panel fixed z-[9998] flex max-h-[min(78vh,42rem)] w-[calc(100vw-1.5rem)] max-w-[25rem] origin-bottom-right flex-col overflow-hidden rounded-[1.6rem] border border-primary/30 bg-card text-card-foreground shadow-[0_1.5rem_3.5rem_hsl(var(--foreground)/0.22)] transition-all duration-300 " +
         (open ? "sasibot-panel-open pointer-events-auto" : "sasibot-panel-closed pointer-events-none")
       }
     >
-      <div className="flex items-center gap-3 border-b border-border/70 bg-card/35 px-4 py-3.5">
-        <img
-          src={botAvatar}
-          alt=""
-          decoding="async"
-          className="h-11 w-11 rounded-full border border-primary/40 bg-card object-cover object-center shadow-[0_0_1rem_hsl(var(--primary)/0.16)]"
-        />
+      <div className="flex items-center gap-3 border-b border-border bg-secondary/75 px-4 py-3.5">
         <div className="min-w-0 flex-1">
           <p className="font-semibold leading-tight">Sasibot</p>
           <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -198,7 +191,7 @@ const Sasibot = ({ open, onClose }: SasibotProps) => {
                 "max-w-[88%] whitespace-pre-wrap text-sm leading-relaxed " +
                 (message.role === "user"
                   ? "rounded-2xl rounded-br-sm bg-primary px-3.5 py-2.5 text-primary-foreground shadow-sm"
-                  : "rounded-2xl rounded-bl-sm border border-border/70 bg-card/75 px-3.5 py-2.5 text-foreground")
+                  : "rounded-2xl rounded-bl-sm border border-border bg-secondary px-3.5 py-2.5 text-foreground")
               }
             >
               {message.content || (loading && index === messages.length - 1 ? "Thinking…" : "")}
@@ -208,14 +201,14 @@ const Sasibot = ({ open, onClose }: SasibotProps) => {
       </div>
 
       {messages.length <= 1 && (
-        <div className="flex flex-wrap gap-2 border-t border-border/50 px-4 pb-3 pt-3">
+        <div className="flex flex-wrap gap-2 border-t border-border/70 bg-card px-4 pb-3 pt-3">
           {SUGGESTIONS.map((suggestion) => (
             <button
               key={suggestion}
               type="button"
               onClick={() => void send(suggestion)}
               tabIndex={open ? 0 : -1}
-              className="rounded-full border border-border/80 bg-card/50 px-3 py-1.5 text-left text-xs text-muted-foreground transition hover:border-primary/35 hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="rounded-full border border-border bg-secondary/85 px-3 py-1.5 text-left text-xs text-foreground/85 transition hover:border-primary/45 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {suggestion}
             </button>
@@ -228,7 +221,7 @@ const Sasibot = ({ open, onClose }: SasibotProps) => {
           event.preventDefault();
           void send(input);
         }}
-        className="flex items-center gap-2 border-t border-border/70 bg-card/30 p-3"
+        className="flex items-center gap-2 border-t border-border bg-card p-3"
       >
         <input
           ref={inputRef}
@@ -237,7 +230,7 @@ const Sasibot = ({ open, onClose }: SasibotProps) => {
           placeholder="Message Sasibot…"
           aria-label="Message Sasibot"
           tabIndex={open ? 0 : -1}
-          className="min-w-0 flex-1 rounded-xl border border-border/80 bg-background/70 px-3 py-2.5 text-base outline-none transition placeholder:text-muted-foreground/70 focus:border-primary/50 focus:ring-2 focus:ring-primary/15 sm:text-sm"
+          className="min-w-0 flex-1 rounded-xl border border-border bg-input px-3 py-2.5 text-base text-foreground outline-none transition placeholder:text-muted-foreground/80 focus:border-primary/60 focus:ring-2 focus:ring-primary/20 sm:text-sm"
         />
         <button
           type="submit"

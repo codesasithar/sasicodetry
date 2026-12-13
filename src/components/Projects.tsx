@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowUpRight, ExternalLink, Github, Info } from "lucide-react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
+import PushPin, { getPinColorForTone } from "@/components/PushPin";
 import GameProjectVideo from "@/components/GameProjectVideo";
 import ExcelProGallery from "@/components/ExcelProGallery";
 import ScanYouGallery from "@/components/ScanYouGallery";
@@ -11,7 +12,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { PORTFOLIO_PROJECTS, type PortfolioProject } from "@/data/projects";
+import { PORTFOLIO_PROJECTS, type PortfolioProject, type ProjectId } from "@/data/projects";
+
+type StickyNoteTone = "gold" | "cyan" | "coral" | "mint" | "lavender" | "peach";
+
+const PROJECT_NOTE_TONES: Record<ProjectId, StickyNoteTone> = {
+  scanyou: "cyan",
+  "forex-api": "gold",
+  excelpro: "mint",
+  "angel-eyes": "coral",
+  "indian-roads": "peach",
+  "boys-game": "lavender",
+  "oculus-vr": "gold",
+};
 
 const Projects = () => {
   const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null);
@@ -33,32 +46,45 @@ const Projects = () => {
           </p>
         </div>
 
-        {/* Projects Grid */}
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Projects Sticky Notes Grid */}
+        <div className="project-notes-grid grid grid-cols-1 gap-x-7 gap-y-9 pt-4 sm:grid-cols-2 lg:grid-cols-3">
           {PORTFOLIO_PROJECTS.map((project, index) => {
             const Icon = project.icon;
+            const tone = PROJECT_NOTE_TONES[project.id] ?? "gold";
             return (
-              <div
+              <article
                 key={project.id}
-                className="tech-card group h-full flex flex-col"
-                style={{ animationDelay: `${index * 0.2}s` }}
+                data-tone={tone}
+                className="project-sticky-note group h-full flex flex-col"
+                style={{ animationDelay: `${index * 0.08}s` }}
               >
-                {/* Project Icon */}
-                <div className="flex items-center mb-4">
-                  <div className="p-3 bg-primary/10 rounded-lg mr-4">
-                    <Icon className="h-8 w-8 text-primary" aria-hidden="true" />
+                <PushPin
+                  color={getPinColorForTone(tone, index)}
+                  size={28}
+                  className="project-note-pin"
+                />
+
+                {/* Project Icon & Category Stamp */}
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="project-note-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-lg">
+                      <Icon className="h-6 w-6" aria-hidden="true" />
+                    </div>
+                    <span className="project-note-category rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em]">
+                      {project.category}
+                    </span>
                   </div>
-                  <span className="text-sm font-medium text-accent bg-accent/10 px-3 py-1 rounded-full">
-                    {project.category}
+                  <span className="project-note-index font-mono text-xs font-semibold" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
                   </span>
                 </div>
 
                 {/* Project Content */}
                 <div className="flex-1">
-                  <h3 className="text-xl font-bold mb-3 group-hover:text-primary transition-colors">
+                  <h3 className="project-note-title mb-2.5 text-xl font-bold leading-snug">
                     {project.title}
                   </h3>
-                  <p className="text-muted-foreground mb-4 leading-relaxed">
+                  <p className="project-note-desc mb-4 text-sm leading-relaxed sm:text-[0.95rem]">
                     {project.description}
                   </p>
                   {project.media === "scanyou-gallery" && <ScanYouGallery />}
@@ -68,12 +94,12 @@ const Projects = () => {
 
                 {/* Technologies */}
                 {project.technologies.length > 0 && (
-                  <div className="mb-6">
-                    <div className="flex flex-wrap gap-2">
+                  <div className="mb-5 mt-2">
+                    <div className="flex flex-wrap gap-1.5">
                       {project.technologies.map((tech) => (
                         <span
                           key={tech}
-                          className="text-xs bg-secondary px-3 py-1 rounded-full text-secondary-foreground"
+                          className="project-note-tag rounded-full px-2.5 py-1 text-xs font-medium"
                         >
                           {tech}
                         </span>
@@ -83,14 +109,14 @@ const Projects = () => {
                 )}
 
                 {/* Project Actions */}
-                <div className="flex flex-wrap items-center gap-4 pt-4 border-t border-border">
+                <div className="project-note-actions flex flex-wrap items-center gap-3 pt-3.5">
                   <button
                     type="button"
                     onClick={() => setSelectedProject(project)}
-                    className="inline-flex items-center text-primary hover:text-primary-glow transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                    className="project-note-action-btn inline-flex items-center rounded-full px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                   >
-                    <Info className="h-4 w-4 mr-2" aria-hidden="true" />
-                    <span className="text-sm font-medium">View Details</span>
+                    <Info className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                    <span>View Details</span>
                   </button>
 
                   {project.liveUrl && (
@@ -98,10 +124,10 @@ const Projects = () => {
                       href={project.liveUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center text-accent hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                      className="project-note-action-live inline-flex items-center rounded-full px-3 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                     >
-                      <ExternalLink className="h-4 w-4 mr-2" aria-hidden="true" />
-                      <span className="text-sm font-medium">Live App</span>
+                      <ExternalLink className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Live App</span>
                     </a>
                   )}
 
@@ -110,14 +136,14 @@ const Projects = () => {
                       href={project.sourceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                      className="project-note-action-source inline-flex items-center rounded-sm px-1 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                     >
-                      <Github className="h-4 w-4 mr-2" aria-hidden="true" />
-                      <span className="text-sm font-medium">Source</span>
+                      <Github className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                      <span>Source</span>
                     </a>
                   )}
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
@@ -125,7 +151,7 @@ const Projects = () => {
 
       <Dialog open={!!selectedProject} onOpenChange={(open) => { if (!open) setSelectedProject(null); }}>
         {selectedProject && (
-          <DialogContent className="z-[100000] max-h-[85vh] max-w-2xl overflow-y-auto border-border/70 bg-card/95 backdrop-blur-xl">
+          <DialogContent className="z-[100000] max-h-[85vh] max-w-2xl overflow-y-auto border-border bg-card text-card-foreground shadow-2xl">
             <DialogHeader>
               <div className="mb-2 flex items-center gap-3">
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
