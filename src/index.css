@@ -5186,35 +5186,94 @@ section[id] {
   scroll-margin-top: 5.75rem;
 }
 
-/* Tactile pastel sticky-notes board (Words to live by, Margin notes, Screen notes, Game notes, Quick notes) */
+/* Tactile cork notice board (Words to live by, Margin notes, Screen notes, Game notes, Studio notes) */
 .library-notes {
   position: relative;
+  isolation: isolate;
   margin: 1.5rem 0 2rem;
   padding: clamp(1rem, 2.2vw, 1.5rem);
-  border: 1px solid hsl(var(--border) / 0.78);
-  border-radius: 1.25rem;
-  background:
-    radial-gradient(circle at 14% 0%, hsl(var(--primary) / 0.09), transparent 46%),
-    hsl(var(--card) / 0.72);
-  box-shadow: 0 1rem 2.4rem -1.2rem hsl(var(--background) / 0.55), inset 0 1px hsl(var(--foreground) / 0.06);
+  border: 0.7rem solid transparent;
+  border-radius: 1.05rem;
+  background-color: hsl(31 46% 49%);
+  background-image:
+    radial-gradient(ellipse at 20% 12%, hsl(38 62% 72% / 0.32), transparent 55%),
+    radial-gradient(ellipse at 50% 50%, transparent 56%, hsl(24 52% 20% / 0.36) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='cork'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0.38 0 0 0 0.56  0 0.28 0 0 0.38  0 0 0.16 0 0.20  0 0 0 0.42 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23cork)'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 18% 32%, hsl(25 48% 24% / 0.24) 0 1.2px, transparent 1.6px),
+    radial-gradient(circle at 72% 64%, hsl(38 56% 74% / 0.24) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 46% 80%, hsl(24 46% 22% / 0.2) 0 1px, transparent 1.5px),
+    linear-gradient(160deg, hsl(33 48% 57%), hsl(30 45% 49%) 52%, hsl(28 43% 43%)),
+    repeating-linear-gradient(12deg, hsl(32 45% 44% / 0.22) 0 2px, transparent 2px 7px),
+    linear-gradient(145deg, hsl(31 46% 42%) 0%, hsl(25 44% 25%) 48%, hsl(29 42% 36%) 78%, hsl(24 46% 21%) 100%);
+  background-size:
+    100% 100%,
+    100% 100%,
+    180px 180px,
+    26px 24px,
+    34px 30px,
+    29px 33px,
+    100% 100%,
+    100% 100%,
+    100% 100%;
+  background-origin:
+    padding-box,
+    padding-box,
+    padding-box,
+    padding-box,
+    padding-box,
+    padding-box,
+    padding-box,
+    border-box,
+    border-box;
+  background-clip:
+    padding-box,
+    padding-box,
+    padding-box,
+    padding-box,
+    padding-box,
+    padding-box,
+    padding-box,
+    border-box,
+    border-box;
+  box-shadow:
+    0 1.1rem 2.3rem -0.6rem hsl(24 40% 8% / 0.36),
+    0 2px 5px hsl(24 40% 10% / 0.22),
+    inset 0 4px 14px hsl(24 56% 12% / 0.48),
+    inset 0 0 0 1.5px hsl(25 45% 22% / 0.42),
+    inset 0 -2px 6px hsl(38 55% 76% / 0.16);
   overflow: hidden;
 }
 
 .library-notes::before {
-  display: block;
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.42;
-  background-image: radial-gradient(hsl(var(--foreground) / 0.14) 1px, transparent 1px);
-  background-size: 1.35rem 1.35rem;
+  display: none;
+}
+
+.library-notes-kicker,
+.library-notes-mark {
+  color: hsl(24 48% 18% / 0.88);
+  font-weight: 600;
+  text-shadow: 0 1px 0 hsl(38 65% 78% / 0.35);
 }
 
 .library-notes-title {
+  color: hsl(24 50% 14%);
   font-family: var(--font-body, "Work Sans", sans-serif);
   font-weight: 700;
   letter-spacing: -0.025em;
+  text-shadow: 0 1px 0 hsl(38 65% 80% / 0.38);
+}
+
+.library-notes-actions button {
+  border-color: hsl(34 48% 68% / 0.45);
+  background: hsl(25 44% 20% / 0.88);
+  color: hsl(42 82% 94%);
+  box-shadow: 0 2px 5px hsl(24 50% 10% / 0.28);
+}
+
+.library-notes-actions button:hover {
+  border-color: hsl(40 76% 74% / 0.7);
+  background: hsl(25 46% 26% / 0.96);
+  color: white;
 }
 
 .library-notes-grid {
@@ -5266,7 +5325,7 @@ section[id] {
   width: 1.15rem;
   height: 1.15rem;
   border-bottom-left-radius: 0.28rem;
-  background: linear-gradient(225deg, hsl(var(--card) / 0.72) 0 47%, hsl(var(--note-ink) / 0.14) 48% 54%, hsl(0 0% 100% / 0.28) 55% 100%);
+  background: linear-gradient(225deg, hsl(28 42% 38% / 0.32) 0 47%, hsl(var(--note-ink) / 0.16) 48% 54%, hsl(0 0% 100% / 0.28) 55% 100%);
   pointer-events: none;
 }
 
@@ -5287,9 +5346,9 @@ section[id] {
   top: 0.45rem;
   left: 50%;
   z-index: 2;
-  color: hsl(var(--note-ink) / 0.78);
+  color: hsl(4 72% 46%);
   transform: translateX(-50%) rotate(-14deg);
-  filter: drop-shadow(0 2px 2px hsl(var(--note-ink) / 0.22));
+  filter: drop-shadow(0 2px 2px hsl(24 50% 10% / 0.35));
 }
 
 .library-note-line {
@@ -5333,23 +5392,26 @@ section[id] {
 }
 
 .light .library-notes {
-  background:
-    radial-gradient(circle at 14% 0%, hsl(var(--primary) / 0.06), transparent 46%),
-    hsl(var(--card) / 0.92);
-  box-shadow: 0 0.85rem 2rem -1.2rem hsl(216 30% 20% / 0.16);
+  box-shadow:
+    0 0.9rem 2rem -0.6rem hsl(24 35% 18% / 0.28),
+    0 2px 5px hsl(24 35% 18% / 0.16),
+    inset 0 4px 14px hsl(24 56% 12% / 0.45),
+    inset 0 0 0 1.5px hsl(25 45% 22% / 0.38),
+    inset 0 -2px 6px hsl(38 55% 76% / 0.16);
 }
 
 .light .library-note {
   box-shadow:
-    0 0.65rem 1.2rem -0.55rem hsl(216 30% 25% / 0.22),
-    0 2px 4px hsl(216 30% 25% / 0.1),
+    0 0.65rem 1.2rem -0.55rem hsl(24 45% 14% / 0.34),
+    0 2px 4px hsl(24 45% 14% / 0.16),
     inset 0 -3px 0 hsl(var(--note-ink) / 0.08);
 }
 
 @media (max-width: 639px) {
   .library-notes {
     padding: 0.95rem;
-    border-radius: 1rem;
+    border-width: 0.45rem;
+    border-radius: 0.95rem;
   }
 
   .library-notes-heading {
@@ -7623,7 +7685,7 @@ section[id] {
   line-height: 1.05;
 }
 
-:root[data-theme="diary"] section:not(#home),
+:root[data-theme="diary"] section:not(#home):not(.library-notes):not(.hero-notice-board),
 :root[data-theme="diary"] .bg-background {
   background-color: transparent !important;
 }
@@ -7640,7 +7702,6 @@ section[id] {
 :root[data-theme="diary"] .tech-card,
 :root[data-theme="diary"] .glass-bg,
 :root[data-theme="diary"] .library-modern-stage,
-:root[data-theme="diary"] .library-notes,
 :root[data-theme="diary"] .library-toolbar {
   border: 1.5px solid hsl(30 16% 22% / 0.42);
   border-radius: 1.15rem 0.55rem 1.25rem 0.65rem / 0.6rem 1.15rem 0.55rem 1.1rem;

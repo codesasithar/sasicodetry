@@ -1,6 +1,9 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type * as THREE from "three";
+import bodyTextureUrl from "@/assets/sasibot-3d-body.png";
 import headWrapUrl from "@/assets/sasibot-3d-head-wrap.png";
+import headBumpUrl from "@/assets/sasibot-3d-head-bump.png";
+import headRoughUrl from "@/assets/sasibot-3d-head-roughness.png";
 
 type ThreeRuntime = typeof import("three");
 type Vec3 = readonly [number, number, number];
@@ -10,12 +13,10 @@ interface Sasibot3DProps {
   onReady: (ready: boolean) => void;
 }
 
-interface CaricatureRig {
+interface DetailedHeadRig {
   root: THREE.Group;
-  body: THREE.Group;
-  head: THREE.Group;
-  waveArm: THREE.Group;
-  relaxArm: THREE.Group;
+  headPivot: THREE.Group;
+  eyelids: Array<{ mesh: THREE.Mesh; restRotX: number }>;
   textures: THREE.Texture[];
 }
 
@@ -26,13 +27,13 @@ const smoothstep = (edge0: number, edge1: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-const loadTexture = (THREE: ThreeRuntime, url: string) =>
+const loadTexture = (THREE: ThreeRuntime, url: string, srgb = true) =>
   new Promise<THREE.Texture>((resolve, reject) => {
     const loader = new THREE.TextureLoader();
     loader.load(
       url,
       (texture) => {
-        texture.colorSpace = THREE.SRGBColorSpace;
+        if (srgb) texture.colorSpace = THREE.SRGBColorSpace;
         texture.anisotropy = 4;
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.ClampToEdgeWrapping;
@@ -45,133 +46,186 @@ const loadTexture = (THREE: ThreeRuntime, url: string) =>
   });
 
 /**
- * Generates a crisp charcoal-and-black plaid shirt texture matching Sasithar's shirt.
+ * Generates high-resolution directional hair-strand albedo and bump textures
+ * so the 3D sculpted hair catches realistic silky Pixar specular highlights.
  */
-const createPlaidTexture = (THREE: ThreeRuntime): THREE.CanvasTexture => {
-  const size = 256;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
+const createHairStrandTextures = (THREE: ThreeRuntime) => {
+  const size = 512;
+  const colorCanvas = document.createElement("canvas");
+  colorCanvas.width = size;
+  colorCanvas.height = size;
+  const cCtx = colorCanvas.getContext("2d");
 
-  if (ctx) {
-    ctx.fillStyle = "#3b3f47";
-    ctx.fillRect(0, 0, size, size);
+  const bumpCanvas = document.createElement("canvas");
+  bumpCanvas.width = size;
+  bumpCanvas.height = size;
+  const bCtx = bumpCanvas.getContext("2d");
 
-    const bands = [
-      { pos: 0, width: 64, color: "rgba(24, 26, 31, 0.62)" },
-      { pos: 64, width: 64, color: "rgba(92, 97, 108, 0.34)" },
-      { pos: 128, width: 64, color: "rgba(24, 26, 31, 0.62)" },
-      { pos: 192, width: 64, color: "rgba(92, 97, 108, 0.34)" },
-    ];
+  if (cCtx && bCtx) {
+    cCtx.fillStyle = "#161312";
+    cCtx.fillRect(0, 0, size, size);
+    bCtx.fillStyle = "#808080";
+    bCtx.fillRect(0, 0, size, size);
 
-    for (const band of bands) {
-      ctx.fillStyle = band.color;
-      ctx.fillRect(band.pos, 0, band.width, size);
-      ctx.fillRect(0, band.pos, size, band.width);
-    }
+    // Deterministic strand drawing for crisp repeating anisotropic hair flow.
+    let seed = 42;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
 
-    ctx.strokeStyle = "rgba(170, 178, 192, 0.14)";
-    ctx.lineWidth = 2;
-    for (const line of [64, 128, 192, 256]) {
-      ctx.beginPath();
-      ctx.moveTo(line, 0);
-      ctx.lineTo(line, size);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(0, line);
-      ctx.lineTo(size, line);
-      ctx.stroke();
+    for (let i = 0; i < 420; i += 1) {
+      const yBase = rand() * size;
+      const amp = 4 + rand() * 14;
+      const freq = (1 + Math.floor(rand() * 2)) * ((Math.PI * 2) / size);
+      const phase = rand() * Math.PI * 2;
+      const shade = Math.floor(16 + rand() * 28);
+      const warm = Math.floor(rand() * 6);
+      const bump = Math.floor(78 + rand() * 112);
+      const width = 0.9 + rand() * 2.1;
+
+      cCtx.strokeStyle = `rgb(${shade + warm}, ${shade + Math.floor(warm * 0.5)}, ${shade})`;
+      cCtx.lineWidth = width;
+      bCtx.strokeStyle = `rgb(${bump}, ${bump}, ${bump})`;
+      bCtx.lineWidth = width;
+
+      cCtx.beginPath();
+      bCtx.beginPath();
+      for (let x = 0; x <= size; x += 16) {
+        const y = yBase + Math.sin(x * freq + phase) * amp;
+        if (x === 0) {
+          cCtx.moveTo(x, y);
+          bCtx.moveTo(x, y);
+        } else {
+          cCtx.lineTo(x, y);
+          bCtx.lineTo(x, y);
+        }
+      }
+      cCtx.stroke();
+      bCtx.stroke();
     }
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(2.4, 2.2);
-  return texture;
+  const colorMap = new THREE.CanvasTexture(colorCanvas);
+  colorMap.colorSpace = THREE.SRGBColorSpace;
+  colorMap.wrapS = THREE.RepeatWrapping;
+  colorMap.wrapT = THREE.RepeatWrapping;
+  colorMap.repeat.set(2.2, 2.2);
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(2.2, 2.2);
+
+  return { colorMap, bumpMap };
 };
 
 /**
- * Builds a closed, high-resolution, anatomically sculpted 3D caricature head mesh
+ * Builds a high-resolution (96x72) closed, anatomically sculpted 3D Pixar caricature head
  * whose front-centered spherical UVs align precisely with sasibot-3d-head-wrap.png.
  */
-const createSculptedHeadGeometry = (THREE: ThreeRuntime): THREE.BufferGeometry => {
-  const cols = 72;
-  const rows = 56;
+const createDetailedHeadGeometry = (
+  THREE: ThreeRuntime,
+  baseRx: number,
+  baseRy: number,
+  baseRz: number,
+): THREE.BufferGeometry => {
+  const cols = 96;
+  const rows = 72;
   const vertexCount = (cols + 1) * (rows + 1);
   const positions = new Float32Array(vertexCount * 3);
   const uvs = new Float32Array(vertexCount * 2);
   const indices: number[] = [];
 
-  // Stylized Pixar bobblehead cranial radii (full volumetric depth on X, Y, Z).
-  const baseRx = 0.6;
-  const baseRy = 0.67;
-  const baseRz = 0.58;
-
   let vIdx = 0;
   for (let iy = 0; iy <= rows; iy += 1) {
     const vTop = iy / rows;
-    const el = (0.5 - vTop) * Math.PI; // +pi/2 (crown) to -pi/2 (under chin)
+    const el = (0.5 - vTop) * Math.PI;
     const cosEl = Math.cos(el);
     const sinEl = Math.sin(el);
 
     for (let ix = 0; ix <= cols; ix += 1) {
       const u = ix / cols;
-      const az = (u - 0.5) * 2 * Math.PI; // 0 at front (+Z), +-pi at back (-Z)
+      const az = (u - 0.5) * 2 * Math.PI;
 
       const nx = Math.sin(az) * cosEl;
       const ny = sinEl;
       const nz = Math.cos(az) * cosEl;
 
-      // Base ovoid skull shape: slightly fuller upper cranium, gently tapered bearded jaw/chin.
-      const jawTaper = 1 - 0.14 * smoothstep(-0.18, -0.92, ny);
-      const crownFullness = 1 + 0.04 * smoothstep(0.25, 0.85, ny);
-      let x = nx * baseRx * jawTaper * crownFullness;
+      // Stylized Pixar cranial silhouette: broad friendly cheeks, tapered bearded jaw/chin, fuller crown.
+      const jawTaper = 1 - 0.145 * smoothstep(-0.16, -0.92, ny);
+      const templeInset = 1 - 0.032 * Math.exp(-(((Math.abs(nx) - 0.72) / 0.22) ** 2) - (((ny - 0.34) / 0.22) ** 2));
+      const crownFull = 1 + 0.045 * smoothstep(0.28, 0.85, ny);
+
+      let x = nx * baseRx * jawTaper * templeInset * crownFull;
       let y = ny * baseRy;
       let z = nz * baseRz;
 
-      // Sculpt real 3D facial relief on the front hemisphere aligned to the baked portrait map.
       if (nz > 0) {
-        const frontMask = smoothstep(0.08, 0.45, nz);
+        const frontMask = smoothstep(0.06, 0.42, nz);
 
-        // 1. Projecting 3D caricature nose tip & bridge (aligned to ny ≈ -0.22).
-        const noseTip = Math.exp(-((nx / 0.16) ** 2) - (((ny + 0.22) / 0.14) ** 2));
+        // 1. Detailed 3D Pixar nose: nasal bridge, plush rounded tip, flared alar nostrils & philtrum.
+        const noseTip = Math.exp(-((nx / 0.155) ** 2) - (((ny + 0.215) / 0.13) ** 2));
         const noseBridge =
-          Math.exp(-((nx / 0.095) ** 2)) *
-          smoothstep(-0.24, -0.06, ny) *
-          (1 - smoothstep(0.02, 0.18, ny));
-        const nostrilL = Math.exp(-(((nx + 0.155) / 0.09) ** 2) - (((ny + 0.245) / 0.08) ** 2));
-        const nostrilR = Math.exp(-(((nx - 0.155) / 0.09) ** 2) - (((ny + 0.245) / 0.08) ** 2));
-        z += (noseTip * 0.15 + noseBridge * 0.062 + (nostrilL + nostrilR) * 0.042) * frontMask;
+          Math.exp(-((nx / 0.088) ** 2)) *
+          smoothstep(-0.22, -0.04, ny) *
+          (1 - smoothstep(0.04, 0.2, ny));
+        const nostrilL = Math.exp(-(((nx + 0.155) / 0.082) ** 2) - (((ny + 0.24) / 0.072) ** 2));
+        const nostrilR = Math.exp(-(((nx - 0.155) / 0.082) ** 2) - (((ny + 0.24) / 0.072) ** 2));
+        // Subtle crease framing the outer nostril wings.
+        const alarCreaseL = Math.exp(-(((nx + 0.23) / 0.05) ** 2) - (((ny + 0.23) / 0.08) ** 2));
+        const alarCreaseR = Math.exp(-(((nx - 0.23) / 0.05) ** 2) - (((ny + 0.23) / 0.08) ** 2));
+        const philtrum = Math.exp(-((nx / 0.065) ** 2) - (((ny + 0.35) / 0.06) ** 2));
+        z += (noseTip * 0.138 + noseBridge * 0.056 + (nostrilL + nostrilR) * 0.04) * frontMask;
+        z -= ((alarCreaseL + alarCreaseR) * 0.015 + philtrum * 0.01) * frontMask;
+        y -= noseTip * 0.012 * frontMask;
 
-        // 2. Softly sculpted brow ridge and subtle eye contour (eyes at nx ≈ ±0.41, ny ≈ +0.06).
-        const browL = Math.exp(-(((nx + 0.38) / 0.24) ** 2) - (((ny - 0.28) / 0.12) ** 2));
-        const browR = Math.exp(-(((nx - 0.38) / 0.24) ** 2) - (((ny - 0.28) / 0.12) ** 2));
-        const eyeL = Math.exp(-(((nx + 0.41) / 0.17) ** 2) - (((ny - 0.055) / 0.12) ** 2));
-        const eyeR = Math.exp(-(((nx - 0.41) / 0.17) ** 2) - (((ny - 0.055) / 0.12) ** 2));
-        z += (browL + browR) * 0.032 * frontMask;
-        z -= (eyeL + eyeR) * 0.022 * frontMask;
+        // 2. Sculpted arched brow ridges, orbital eye recesses, and upper/lower eyelid cushions.
+        const browL = Math.exp(-(((nx + 0.39) / 0.24) ** 2) - (((ny - 0.29) / 0.105) ** 2));
+        const browR = Math.exp(-(((nx - 0.41) / 0.24) ** 2) - (((ny - 0.29) / 0.105) ** 2));
+        const glabella = Math.exp(-((nx / 0.1) ** 2) - (((ny - 0.22) / 0.11) ** 2));
 
-        // 3. Plump Pixar cheeks (nx ≈ ±0.56, ny ≈ -0.20).
-        const cheekL = Math.exp(-(((nx + 0.54) / 0.26) ** 2) - (((ny + 0.2) / 0.22) ** 2));
-        const cheekR = Math.exp(-(((nx - 0.54) / 0.26) ** 2) - (((ny + 0.2) / 0.22) ** 2));
-        const cheekBoost = (cheekL + cheekR) * 0.048 * frontMask;
-        x += Math.sign(nx) * cheekBoost * 0.55;
-        z += cheekBoost;
+        const eyeOrbitL = Math.exp(-(((nx + 0.405) / 0.19) ** 2) - (((ny - 0.055) / 0.125) ** 2));
+        const eyeOrbitR = Math.exp(-(((nx - 0.43) / 0.19) ** 2) - (((ny - 0.058) / 0.125) ** 2));
+        // Slight convex eyeball volume inside the orbital recess so specular glints curve naturally!
+        const eyeballL = Math.exp(-(((nx + 0.405) / 0.135) ** 2) - (((ny - 0.055) / 0.085) ** 2));
+        const eyeballR = Math.exp(-(((nx - 0.43) / 0.135) ** 2) - (((ny - 0.058) / 0.085) ** 2));
 
-        // 4. Sculpted smile/lips (ny ≈ -0.52) and rounded bearded chin (ny ≈ -0.82).
-        const mouth = Math.exp(-((nx / 0.26) ** 2) - (((ny + 0.52) / 0.13) ** 2));
-        const chin = Math.exp(-((nx / 0.28) ** 2) - (((ny + 0.80) / 0.18) ** 2));
-        z += (mouth * 0.032 + chin * 0.052) * frontMask;
-        y -= chin * 0.035 * frontMask;
+        const upperLidL = Math.exp(-(((nx + 0.405) / 0.19) ** 2) - (((ny - 0.165) / 0.048) ** 2));
+        const upperLidR = Math.exp(-(((nx - 0.43) / 0.19) ** 2) - (((ny - 0.168) / 0.048) ** 2));
+        const lowerLidL = Math.exp(-(((nx + 0.405) / 0.18) ** 2) - (((ny + 0.042) / 0.045) ** 2));
+        const lowerLidR = Math.exp(-(((nx - 0.43) / 0.18) ** 2) - (((ny + 0.04) / 0.045) ** 2));
+
+        z +=
+          ((browL + browR) * 0.032 -
+            glabella * 0.01 -
+            (eyeOrbitL + eyeOrbitR) * 0.03 +
+            (eyeballL + eyeballR) * 0.024 +
+            (upperLidL + upperLidR) * 0.018 +
+            (lowerLidL + lowerLidR) * 0.012) *
+          frontMask;
+
+        // 3. Warm plump Pixar cheeks & gentle nasolabial smile folds.
+        const cheekL = Math.exp(-(((nx + 0.54) / 0.25) ** 2) - (((ny + 0.19) / 0.21) ** 2));
+        const cheekR = Math.exp(-(((nx - 0.54) / 0.25) ** 2) - (((ny + 0.19) / 0.21) ** 2));
+        const cheekLift = (cheekL + cheekR) * 0.046 * frontMask;
+        x += Math.sign(nx) * cheekLift * 0.52;
+        z += cheekLift;
+
+        // 4. Sculpted mustache/upper lip, recessed smile arc, lower lip cushion & bearded chin.
+        const upperLip = Math.exp(-((nx / 0.27) ** 2) - (((ny + 0.425) / 0.068) ** 2));
+        const smileCrease = Math.exp(-((nx / 0.26) ** 2) - (((ny + 0.505) / 0.036) ** 2));
+        const lowerLip = Math.exp(-((nx / 0.2) ** 2) - (((ny + 0.575) / 0.068) ** 2));
+        const chin = Math.exp(-((nx / 0.28) ** 2) - (((ny + 0.805) / 0.18) ** 2));
+
+        z += (upperLip * 0.03 - smileCrease * 0.018 + lowerLip * 0.032 + chin * 0.048) * frontMask;
+        y -= chin * 0.026 * frontMask;
       }
 
-      // Subtle back-of-cranium rounding so turning sideways reveals a full natural head profile.
+      // Full occipital skull curvature behind the ears.
       if (nz < 0) {
-        const backRound = smoothstep(0.0, -0.65, nz) * (1 - smoothstep(0.55, 0.95, Math.abs(ny)));
-        z -= backRound * 0.04;
+        const backCurve = smoothstep(0.0, -0.65, nz) * (1 - smoothstep(0.52, 0.96, Math.abs(ny)));
+        z -= backCurve * 0.038;
       }
 
       positions[vIdx * 3] = x;
@@ -201,298 +255,415 @@ const createSculptedHeadGeometry = (THREE: ThreeRuntime): THREE.BufferGeometry =
   return geometry;
 };
 
-const createCaricatureRig = (THREE: ThreeRuntime, headWrapTexture: THREE.Texture): CaricatureRig => {
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  root.add(body);
+/**
+ * Builds a single organic, continuously sculpted 3D wavy hair volume wrapping the crown,
+ * temples, and back of the skull with directional wave ridges (no blocky uniform tubes).
+ */
+const createSculptedHairCrownGeometry = (
+  THREE: ThreeRuntime,
+  baseRx: number,
+  baseRy: number,
+  baseRz: number,
+): THREE.BufferGeometry => {
+  const cols = 72;
+  const rows = 44;
+  const vertexCount = (cols + 1) * (rows + 1);
+  const positions = new Float32Array(vertexCount * 3);
+  const uvs = new Float32Array(vertexCount * 2);
+  const indices: number[] = [];
 
-  const plaidTexture = createPlaidTexture(THREE);
-  const textures: THREE.Texture[] = [headWrapTexture, plaidTexture];
+  let vIdx = 0;
+  for (let iy = 0; iy <= rows; iy += 1) {
+    const v = iy / rows; // 0 = crown top, 1 = hairline/nape edge
+    for (let ix = 0; ix <= cols; ix += 1) {
+      const u = ix / cols;
+      const az = (u - 0.5) * 2 * Math.PI; // 0 at front center, +-pi at back
+      const absAz = Math.abs(az);
 
-  const skin = new THREE.MeshPhysicalMaterial({
-    color: 0xd08959,
-    metalness: 0.0,
-    roughness: 0.62,
-    clearcoat: 0.05,
-    clearcoatRoughness: 0.72,
-  });
-  const earInner = new THREE.MeshStandardMaterial({
-    color: 0x9e5e38,
-    roughness: 0.76,
-  });
-  const hairMat = new THREE.MeshPhysicalMaterial({
-    color: 0x171413,
-    metalness: 0.04,
-    roughness: 0.46,
-    clearcoat: 0.24,
-    clearcoatRoughness: 0.48,
-  });
-  const headMat = new THREE.MeshPhysicalMaterial({
-    map: headWrapTexture,
-    metalness: 0.0,
-    roughness: 0.66,
-    clearcoat: 0.08,
-    clearcoatRoughness: 0.62,
-  });
-  const shirtMat = new THREE.MeshStandardMaterial({
-    map: plaidTexture,
-    roughness: 0.84,
-    metalness: 0.02,
-  });
-  const shirtTrimMat = new THREE.MeshStandardMaterial({
-    color: 0x2b2f37,
-    roughness: 0.82,
-  });
-  const buttonMat = new THREE.MeshStandardMaterial({
-    color: 0x15181e,
-    roughness: 0.42,
-    metalness: 0.16,
-  });
-  const pantsMat = new THREE.MeshStandardMaterial({
-    color: 0x2a2d33,
-    roughness: 0.88,
-  });
-  const shoeUpperMat = new THREE.MeshPhysicalMaterial({
-    color: 0x4f545d,
-    roughness: 0.56,
-    clearcoat: 0.08,
-  });
-  const shoeWhiteMat = new THREE.MeshStandardMaterial({
-    color: 0xf1efe9,
-    roughness: 0.64,
-  });
+      // Curved natural hairline edge: aligns precisely with the forehead hairline (+0.82 rad),
+      // dipping cleanly around the temples above the 3D ears and wrapping low across the nape.
+      const templeDip = smoothstep(0.62, 1.22, absAz);
+      const backDrop = smoothstep(1.38, 2.25, absAz);
+      const frontWavePart = 0.05 * Math.sin(az * 2.4 + 0.55) * (1 - templeDip);
+      const edgeEl = 0.82 + frontWavePart - 0.78 * templeDip - 0.56 * backDrop;
 
-  const sphereGeo = new THREE.SphereGeometry(1, 36, 28);
+      const el = (Math.PI / 2) * (1 - v) + edgeEl * v;
+      const cosEl = Math.cos(el);
+      const sinEl = Math.sin(el);
 
-  const addSphere = (
-    parent: THREE.Object3D,
-    material: THREE.Material,
-    position: Vec3,
-    scale: Vec3,
-    rotation?: Vec3,
-  ) => {
-    const mesh = new THREE.Mesh(sphereGeo, material);
-    mesh.position.set(...position);
-    mesh.scale.set(...scale);
-    if (rotation) mesh.rotation.set(...rotation);
-    parent.add(mesh);
-    return mesh;
-  };
+      const nx = Math.sin(az) * cosEl;
+      const ny = sinEl;
+      const nz = Math.cos(az) * cosEl;
 
-  const addCapsule = (
-    parent: THREE.Object3D,
-    material: THREE.Material,
-    start: Vec3,
-    end: Vec3,
-    radius: number,
-  ) => {
-    const from = new THREE.Vector3(...start);
-    const to = new THREE.Vector3(...end);
-    const dir = to.clone().sub(from);
-    const mesh = new THREE.Mesh(
-      new THREE.CapsuleGeometry(radius, Math.max(dir.length() - radius * 2, 0.01), 8, 28),
-      material,
-    );
-    mesh.position.copy(from).add(to).multiplyScalar(0.5);
-    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-    parent.add(mesh);
-    return mesh;
-  };
+      // Hair thickness swells lushly over the crown & upper sides, tapering smoothly to zero at the hairline edge.
+      const edgeTaper = 1 - smoothstep(0.76, 1.0, v);
+      const topLift = smoothstep(0.15, 0.92, ny);
+      const sideFullness = smoothstep(0.55, 1.45, absAz) * (1 - smoothstep(0.65, 1.0, v));
 
-  // Soft elliptical contact shadow under sneakers.
-  const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.76, 48),
-    new THREE.MeshBasicMaterial({ color: 0x0b0f14, transparent: true, opacity: 0.24, depthWrite: false }),
-  );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.scale.set(1, 0.42, 1);
-  shadow.position.set(0, 0.04, 0);
-  root.add(shadow);
+      // Multi-frequency sculpted wavy lock ridges flowing left-to-right across the crown.
+      const wave1 = Math.sin(az * 5.2 + v * 6.5 - 0.7) * 0.034;
+      const wave2 = Math.sin(az * 11.5 - v * 8.2 + 1.2) * 0.016;
+      const wave3 = Math.cos(nx * 9.5 + nz * 6.2) * 0.022 * topLift;
+      const crownSwell = 0.045 + topLift * 0.135 + sideFullness * 0.048 + wave1 + wave2 + wave3;
+      const thickness = crownSwell * edgeTaper + 0.008;
 
-  // --- TRUE 3D CARTOON BODY (Matching the charcoal plaid Pixar mascot) ---
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.45, 0.62, 12, 40), shirtMat);
-  torso.position.set(0, 1.46, 0);
-  torso.scale.set(1.06, 1, 0.82);
-  body.add(torso);
+      const x = nx * (baseRx + thickness * 0.92);
+      const y = ny * (baseRy + thickness * 1.18) + topLift * 0.045 * edgeTaper;
+      const z = nz * (baseRz + thickness * 0.94) - 0.015;
 
-  // Shirt hem trim + waist transition into dark trousers.
-  const shirtHem = new THREE.Mesh(new THREE.CylinderGeometry(0.465, 0.475, 0.1, 36), shirtMat);
-  shirtHem.scale.z = 0.82;
-  shirtHem.position.set(0, 1.04, 0);
-  body.add(shirtHem);
-
-  const hips = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.41, 0.18, 36), pantsMat);
-  hips.scale.z = 0.8;
-  hips.position.set(0, 0.94, 0);
-  body.add(hips);
-
-  // Open V-collar flaps, chest pocket, and 4 front buttons.
-  for (const side of [-1, 1]) {
-    addSphere(
-      body,
-      shirtTrimMat,
-      [side * 0.21, 1.98, 0.16],
-      [0.165, 0.115, 0.14],
-      [0.22, side * 0.34, -side * 0.42],
-    );
-  }
-  // Chest pocket on character's left side.
-  const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.19, 0.03), shirtTrimMat);
-  pocket.position.set(0.19, 1.62, 0.365);
-  pocket.rotation.y = 0.24;
-  body.add(pocket);
-
-  for (const y of [1.76, 1.56, 1.36, 1.16]) {
-    addSphere(body, buttonMat, [0, y, 0.378], [0.024, 0.024, 0.015]);
-  }
-
-  // Warm 3D neck cylinder bridging body to rotating 3D head.
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.195, 0.36, 32), skin);
-  neck.position.set(0, 2.1, 0.02);
-  body.add(neck);
-
-  // Relaxed right arm (viewer's left) with cuff and sculpted cartoon hand.
-  const relaxArm = new THREE.Group();
-  relaxArm.position.set(-0.48, 1.88, 0);
-  body.add(relaxArm);
-  addSphere(relaxArm, shirtMat, [0, 0, 0], [0.165, 0.165, 0.16]);
-  addCapsule(relaxArm, shirtMat, [0, 0, 0], [-0.21, -0.7, 0.04], 0.135);
-  const relaxCuff = new THREE.Mesh(new THREE.TorusGeometry(0.132, 0.024, 10, 24), shirtTrimMat);
-  relaxCuff.position.set(-0.21, -0.69, 0.04);
-  relaxCuff.rotation.set(Math.PI / 2, 0, -0.28);
-  relaxArm.add(relaxCuff);
-  addSphere(relaxArm, skin, [-0.23, -0.82, 0.06], [0.115, 0.125, 0.1]);
-  addSphere(relaxArm, skin, [-0.14, -0.8, 0.12], [0.048, 0.06, 0.045], [0, 0, 0.35]);
-
-  // Friendly waving left arm (viewer's right) matching the Pixar mascot pose!
-  const waveArm = new THREE.Group();
-  waveArm.position.set(0.46, 1.86, 0);
-  body.add(waveArm);
-  addSphere(waveArm, shirtMat, [0, 0, 0], [0.165, 0.165, 0.16]);
-  addCapsule(waveArm, shirtMat, [0, 0, 0], [0.24, -0.31, 0.06], 0.13);
-  addCapsule(waveArm, shirtMat, [0.24, -0.31, 0.06], [0.43, -0.08, 0.14], 0.12);
-  const waveCuff = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.022, 10, 24), shirtTrimMat);
-  waveCuff.position.set(0.42, -0.09, 0.14);
-  waveCuff.rotation.set(0.4, 0.5, -0.8);
-  waveArm.add(waveCuff);
-  // Sculpted waving palm + thumb + 4 cute cartoon fingers.
-  const handGroup = new THREE.Group();
-  handGroup.position.set(0.52, 0.04, 0.18);
-  handGroup.rotation.set(0.08, -0.18, -0.46);
-  waveArm.add(handGroup);
-  addSphere(handGroup, skin, [0, 0, 0], [0.115, 0.12, 0.075]);
-  addCapsule(handGroup, skin, [-0.1, 0.01, 0.02], [-0.15, 0.12, 0.04], 0.036);
-  const fingerOffsets: Array<{ x: number; len: number; rot: number }> = [
-    { x: -0.075, len: 0.145, rot: 0.16 },
-    { x: -0.025, len: 0.17, rot: 0.05 },
-    { x: 0.028, len: 0.165, rot: -0.05 },
-    { x: 0.075, len: 0.135, rot: -0.16 },
-  ];
-  for (const finger of fingerOffsets) {
-    addCapsule(
-      handGroup,
-      skin,
-      [finger.x, 0.06, 0],
-      [finger.x - Math.sin(finger.rot) * finger.len, 0.06 + Math.cos(finger.rot) * finger.len, 0],
-      0.028,
-    );
-  }
-
-  // Compact dark trousers & grey/white-toe sneakers.
-  for (const side of [-1, 1]) {
-    addCapsule(body, pantsMat, [side * 0.2, 0.9, 0], [side * 0.21, 0.34, 0], 0.15);
-    addSphere(body, shoeUpperMat, [side * 0.22, 0.22, 0.07], [0.165, 0.115, 0.26]);
-    addSphere(body, shoeWhiteMat, [side * 0.22, 0.135, 0.085], [0.175, 0.052, 0.28]);
-    // White rubber toe-cap + lace bars.
-    addSphere(body, shoeWhiteMat, [side * 0.22, 0.2, 0.255], [0.125, 0.075, 0.1]);
-    for (const lz of [0.12, 0.165, 0.205]) {
-      const lace = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.022, 0.024), shoeWhiteMat);
-      lace.position.set(side * 0.22, 0.285 + (0.16 - lz) * 0.22, lz);
-      body.add(lace);
+      positions[vIdx * 3] = x;
+      positions[vIdx * 3 + 1] = y;
+      positions[vIdx * 3 + 2] = z;
+      uvs[vIdx * 2] = u * 2.4;
+      uvs[vIdx * 2 + 1] = v * 1.6;
+      vIdx += 1;
     }
   }
 
-  // --- TRUE VOLUMETRIC 3D CARICATURE HEAD (Pivots cleanly at the neck!) ---
-  const head = new THREE.Group();
-  head.position.set(0, 2.26, 0.02);
-  body.add(head);
+  for (let iy = 0; iy < rows; iy += 1) {
+    for (let ix = 0; ix < cols; ix += 1) {
+      const a = iy * (cols + 1) + ix;
+      const b = (iy + 1) * (cols + 1) + ix;
+      const c = (iy + 1) * (cols + 1) + (ix + 1);
+      const d = iy * (cols + 1) + (ix + 1);
+      indices.push(a, b, d, b, c, d);
+    }
+  }
 
-  // Center the sculpted 3D head mesh above the neck pivot so head turns feel natural.
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+};
+
+/**
+ * Builds a sleek, tapered 3D sculpted wavy hair ribbon/lock (oval cross-section tapering
+ * gracefully to fine points at both ends) to give unmistakable Pixar wavy silhouette locks.
+ */
+const createTaperedHairLockGeometry = (
+  THREE: ThreeRuntime,
+  controlPoints: Vec3[],
+  maxRadiusX: number,
+  maxRadiusY: number,
+  lengthSegments = 28,
+  radialSegments = 12,
+): THREE.BufferGeometry => {
+  const curve = new THREE.CatmullRomCurve3(controlPoints.map((p) => new THREE.Vector3(...p)));
+  const frames = curve.computeFrenetFrames(lengthSegments, false);
+  const vertexCount = (lengthSegments + 1) * (radialSegments + 1);
+  const positions = new Float32Array(vertexCount * 3);
+  const uvs = new Float32Array(vertexCount * 2);
+  const indices: number[] = [];
+
+  const pt = new THREE.Vector3();
+  const offset = new THREE.Vector3();
+
+  let vIdx = 0;
+  for (let i = 0; i <= lengthSegments; i += 1) {
+    const t = i / lengthSegments;
+    curve.getPointAt(t, pt);
+    // Smooth organic taper: full body in the middle, feathered fine tips at both ends.
+    const taper = Math.pow(Math.sin(t * Math.PI), 0.62);
+    const rx = maxRadiusX * taper;
+    const ry = maxRadiusY * taper;
+    const N = frames.normals[i];
+    const B = frames.binormals[i];
+
+    for (let j = 0; j <= radialSegments; j += 1) {
+      const theta = (j / radialSegments) * Math.PI * 2;
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+
+      offset
+        .copy(N)
+        .multiplyScalar(cosT * rx)
+        .addScaledVector(B, sinT * ry);
+
+      positions[vIdx * 3] = pt.x + offset.x;
+      positions[vIdx * 3 + 1] = pt.y + offset.y;
+      positions[vIdx * 3 + 2] = pt.z + offset.z;
+      uvs[vIdx * 2] = t * 1.8;
+      uvs[vIdx * 2 + 1] = j / radialSegments;
+      vIdx += 1;
+    }
+  }
+
+  for (let i = 0; i < lengthSegments; i += 1) {
+    for (let j = 0; j < radialSegments; j += 1) {
+      const a = i * (radialSegments + 1) + j;
+      const b = (i + 1) * (radialSegments + 1) + j;
+      const c = (i + 1) * (radialSegments + 1) + (j + 1);
+      const d = i * (radialSegments + 1) + (j + 1);
+      // Outward-facing CCW winding around the Frenet frame.
+      indices.push(a, d, b, b, d, c);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+};
+
+/**
+ * Builds an anatomically detailed stylized 3D ear (outer helix rim, antihelix ridge,
+ * shaded concha bowl, tragus, and rounded earlobe).
+ */
+const createDetailedEar = (
+  THREE: ThreeRuntime,
+  side: -1 | 1,
+  skinMat: THREE.Material,
+  innerMat: THREE.Material,
+  sphereGeo: THREE.BufferGeometry,
+) => {
+  const ear = new THREE.Group();
+
+  // Backing pinna shell.
+  const pinna = new THREE.Mesh(sphereGeo, skinMat);
+  pinna.scale.set(0.068, 0.138, 0.056);
+  pinna.position.set(0, 0, -0.008);
+  ear.add(pinna);
+
+  // Sculpted outer C-shaped helix rim.
+  const helix = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.028, 12, 24, Math.PI * 1.48), skinMat);
+  helix.scale.set(0.74, 1.32, 0.72);
+  helix.rotation.set(0.06, 0, side > 0 ? -Math.PI * 0.74 : Math.PI * 0.26);
+  helix.position.set(side * 0.012, 0.006, 0.012);
+  ear.add(helix);
+
+  // Shaded recessed concha inner bowl.
+  const concha = new THREE.Mesh(sphereGeo, innerMat);
+  concha.scale.set(0.044, 0.086, 0.036);
+  concha.position.set(side * 0.016, -0.004, 0.02);
+  ear.add(concha);
+
+  // Subtle inner antihelix ridge & tragus tab.
+  const antihelix = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.016, 10, 18, Math.PI * 1.1), skinMat);
+  antihelix.scale.set(0.65, 1.2, 0.65);
+  antihelix.rotation.set(0.04, 0, side > 0 ? -Math.PI * 0.6 : Math.PI * 0.5);
+  antihelix.position.set(side * 0.012, 0.005, 0.026);
+  ear.add(antihelix);
+
+  const tragus = new THREE.Mesh(sphereGeo, skinMat);
+  tragus.scale.set(0.022, 0.034, 0.024);
+  tragus.position.set(-side * 0.015, -0.026, 0.036);
+  ear.add(tragus);
+
+  // Soft rounded earlobe.
+  const lobe = new THREE.Mesh(sphereGeo, skinMat);
+  lobe.scale.set(0.056, 0.06, 0.05);
+  lobe.position.set(side * 0.006, -0.098, 0.006);
+  ear.add(lobe);
+
+  return ear;
+};
+
+const createDetailedRig = (
+  THREE: ThreeRuntime,
+  bodyTexture: THREE.Texture,
+  headColor: THREE.Texture,
+  headBump: THREE.Texture,
+  headRough: THREE.Texture,
+): DetailedHeadRig => {
+  const root = new THREE.Group();
+  const { colorMap: hairColorMap, bumpMap: hairBumpMap } = createHairStrandTextures(THREE);
+  const textures: THREE.Texture[] = [bodyTexture, headColor, headBump, headRough, hairColorMap, hairBumpMap];
+
+  // --- STATIONARY PIXAR CARTOON BODY (Exact waving plaid-shirt body, NEVER rotates) ---
+  const planeHeight = 3.72;
+  const planeWidth = planeHeight * (864 / 1152);
+  const bodyMaterial = new THREE.MeshBasicMaterial({
+    map: bodyTexture,
+    transparent: true,
+    alphaTest: 0.015,
+    toneMapped: false,
+  });
+  const bodyMesh = new THREE.Mesh(new THREE.PlaneGeometry(planeWidth, planeHeight), bodyMaterial);
+  bodyMesh.position.set(0, 0, -0.14);
+  root.add(bodyMesh);
+
+  // Subtle 3D neck cylinder tucked inside the V-collar so head tilts never expose a gap.
+  const neckMat = new THREE.MeshPhysicalMaterial({
+    color: 0xa9683f,
+    roughness: 0.68,
+    metalness: 0.0,
+  });
+  const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.175, 0.3, 28), neckMat);
+  neckMesh.position.set(0.005, 0.16, -0.06);
+  root.add(neckMesh);
+
+  // --- HIGH-DETAIL VOLUMETRIC 3D HEAD (ONLY this pivots & rotates toward the cursor) ---
+  const headPivot = new THREE.Group();
+  // Pivot right at the neck join matching the Pixar mascot's exact head placement.
+  headPivot.position.set(0.006, 0.175, 0.02);
+  root.add(headPivot);
+
   const headCore = new THREE.Group();
-  headCore.position.set(0, 0.56, 0);
-  head.add(headCore);
+  headCore.position.set(0, 0.525, 0);
+  headPivot.add(headCore);
 
-  const headMesh = new THREE.Mesh(createSculptedHeadGeometry(THREE), headMat);
+  const baseRx = 0.48;
+  const baseRy = 0.565;
+  const baseRz = 0.465;
+
+  const headMaterial = new THREE.MeshPhysicalMaterial({
+    map: headColor,
+    bumpMap: headBump,
+    bumpScale: 0.015,
+    roughnessMap: headRough,
+    roughness: 1.0,
+    metalness: 0.0,
+    clearcoat: 0.1,
+    clearcoatRoughness: 0.52,
+  });
+  const headMesh = new THREE.Mesh(
+    createDetailedHeadGeometry(THREE, baseRx, baseRy, baseRz),
+    headMaterial,
+  );
   headCore.add(headMesh);
 
-  // Sculpted 3D ears sticking out on left and right sides of the head.
-  for (const side of [-1, 1]) {
-    const earGroup = new THREE.Group();
-    earGroup.position.set(side * 0.58, -0.05, -0.03);
-    earGroup.rotation.set(0.04, -side * 0.24, -side * 0.08);
-    headCore.add(earGroup);
-    addSphere(earGroup, skin, [0, 0, 0], [0.11, 0.175, 0.095]);
-    addSphere(earGroup, earInner, [side * 0.018, -0.005, 0.035], [0.062, 0.11, 0.055]);
-    // Lower earlobe fullness.
-    addSphere(earGroup, skin, [side * 0.01, -0.11, 0.01], [0.072, 0.075, 0.068]);
+  const sphereGeo = new THREE.SphereGeometry(1, 32, 24);
+  const earSkinMat = new THREE.MeshPhysicalMaterial({
+    color: 0xc98255,
+    roughness: 0.62,
+    metalness: 0.0,
+    clearcoat: 0.06,
+    clearcoatRoughness: 0.68,
+  });
+  const earInnerMat = new THREE.MeshStandardMaterial({
+    color: 0x935330,
+    roughness: 0.78,
+  });
+
+  // Anatomically detailed 3D ears on left & right sides.
+  for (const side of [-1, 1] as const) {
+    const ear = createDetailedEar(THREE, side, earSkinMat, earInnerMat, sphereGeo);
+    ear.position.set(side * (baseRx - 0.012), -0.032, -0.028);
+    ear.rotation.set(0.04, -side * 0.28, -side * 0.08);
+    headCore.add(ear);
   }
 
-  // Volumetric 3D wavy dark hair locks sculpting the Pixar crown, side sweeps, and full back hair!
+  // Glossy 3D transparent cornea domes catching live specular glints as the head rotates.
+  const corneaMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.055,
+    roughness: 0.04,
+    metalness: 0.0,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.02,
+    depthWrite: false,
+  });
+  const eyelidMat = new THREE.MeshPhysicalMaterial({
+    color: 0xca8558,
+    roughness: 0.62,
+    metalness: 0.0,
+  });
+  const eyelids: DetailedHeadRig["eyelids"] = [];
+
+  for (const side of [-1, 1]) {
+    const eyeX = side === -1 ? -0.188 : 0.198;
+    const eyeY = 0.034;
+
+    const cornea = new THREE.Mesh(
+      new THREE.SphereGeometry(0.095, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.48),
+      corneaMat,
+    );
+    cornea.position.set(eyeX, eyeY, 0.352);
+    cornea.rotation.set(Math.PI / 2, 0, side * 0.14);
+    cornea.scale.set(1.12, 1.0, 0.78);
+    headCore.add(cornea);
+
+    // Flush curved skin eyelid tucked inside the upper orbital crease for natural blinks.
+    const lid = new THREE.Mesh(
+      new THREE.SphereGeometry(0.102, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.48),
+      eyelidMat,
+    );
+    lid.position.set(eyeX, eyeY + 0.004, 0.328);
+    lid.scale.set(1.14, 0.88, 1.0);
+    const restRotX = -0.35;
+    lid.rotation.set(restRotX, side * 0.14, 0);
+    lid.visible = false;
+    headCore.add(lid);
+    eyelids.push({ mesh: lid, restRotX });
+  }
+
+  // Lush sculpted 3D wavy dark hair with procedural strand bump & silky specular sheen.
+  const hairMat = new THREE.MeshPhysicalMaterial({
+    map: hairColorMap,
+    bumpMap: hairBumpMap,
+    bumpScale: 0.018,
+    color: 0xffffff,
+    roughness: 0.42,
+    metalness: 0.03,
+    clearcoat: 0.28,
+    clearcoatRoughness: 0.42,
+  });
+
   const hairCrown = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 44, 32, 0, Math.PI * 2, 0, Math.PI * 0.44),
+    createSculptedHairCrownGeometry(THREE, baseRx, baseRy, baseRz),
     hairMat,
   );
-  hairCrown.scale.set(0.62, 0.58, 0.6);
-  hairCrown.position.set(0, 0.24, -0.07);
-  hairCrown.rotation.x = -0.38;
   headCore.add(hairCrown);
 
-  // Back skull hair volume so side & 3/4 rotations look completely solid and lush.
-  addSphere(headCore, hairMat, [0, 0.1, -0.26], [0.56, 0.54, 0.42]);
-
-  // Layered wavy 3D hair curls sweeping left-to-right across the top (above the natural hairline).
-  const hairWaves: Array<{ points: Vec3[]; radius: number }> = [
+  // Fine tapered 3D sculpted wavy locks creating the iconic Pixar layered top & forehead sweep.
+  const sculptedLocks: Array<{ pts: Vec3[]; rx: number; ry: number }> = [
+    // Iconic front-left-to-right wavy swoop cresting cleanly above the natural hairline.
     {
-      points: [[-0.44, 0.56, 0.16], [-0.14, 0.72, 0.24], [0.22, 0.71, 0.18], [0.46, 0.54, 0.06]],
-      radius: 0.155,
+      pts: [[-0.41, 0.39, 0.2], [-0.18, 0.56, 0.3], [0.1, 0.59, 0.26], [0.36, 0.49, 0.14], [0.46, 0.31, 0.02]],
+      rx: 0.095,
+      ry: 0.068,
+    },
+    // High voluminous crown wave.
+    {
+      pts: [[-0.35, 0.51, 0.08], [-0.06, 0.69, 0.12], [0.22, 0.66, 0.06], [0.43, 0.48, -0.06]],
+      rx: 0.11,
+      ry: 0.08,
+    },
+    // Secondary front swept curl framing the upper-left forehead part.
+    {
+      pts: [[-0.34, 0.42, 0.3], [-0.14, 0.47, 0.36], [0.06, 0.51, 0.34], [0.22, 0.52, 0.28]],
+      rx: 0.062,
+      ry: 0.044,
+    },
+    // Mid-crown counter-wave adding layered depth from 3/4 and top-down angles.
+    {
+      pts: [[-0.39, 0.54, -0.1], [-0.08, 0.71, -0.08], [0.24, 0.65, -0.14], [0.44, 0.44, -0.2]],
+      rx: 0.115,
+      ry: 0.082,
+    },
+    // Upper-back wave lock for clean 3D silhouette when turned sharply sideways.
+    {
+      pts: [[-0.36, 0.44, -0.28], [0.0, 0.61, -0.32], [0.36, 0.42, -0.28]],
+      rx: 0.11,
+      ry: 0.075,
+    },
+    // Left & right tapered temple sweeps curving neatly down above the 3D ears.
+    {
+      pts: [[-0.44, 0.42, 0.14], [-0.51, 0.24, 0.08], [-0.48, 0.06, -0.02]],
+      rx: 0.068,
+      ry: 0.052,
     },
     {
-      points: [[-0.38, 0.64, -0.02], [-0.04, 0.81, 0.05], [0.3, 0.76, -0.02], [0.48, 0.54, -0.12]],
-      radius: 0.165,
-    },
-    {
-      points: [[-0.3, 0.54, 0.34], [-0.04, 0.62, 0.37], [0.24, 0.62, 0.31]],
-      radius: 0.115,
-    },
-    {
-      points: [[-0.42, 0.6, -0.22], [0.0, 0.77, -0.22], [0.42, 0.58, -0.24]],
-      radius: 0.175,
-    },
-    // Left & right temple sweeps above the ears.
-    {
-      points: [[-0.55, 0.46, 0.14], [-0.59, 0.26, 0.04], [-0.56, 0.08, -0.08]],
-      radius: 0.115,
-    },
-    {
-      points: [[0.55, 0.46, 0.14], [0.59, 0.26, 0.04], [0.56, 0.08, -0.08]],
-      radius: 0.115,
+      pts: [[0.44, 0.42, 0.14], [0.51, 0.24, 0.08], [0.48, 0.06, -0.02]],
+      rx: 0.068,
+      ry: 0.052,
     },
   ];
-  for (const wave of hairWaves) {
-    const curve = new THREE.CatmullRomCurve3(wave.points.map((pt) => new THREE.Vector3(...pt)));
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, wave.radius, 14, false), hairMat);
-    headCore.add(tube);
-    // Smooth rounded end-caps on each sculpted lock.
-    addSphere(headCore, hairMat, wave.points[0], [wave.radius, wave.radius, wave.radius]);
-    addSphere(
-      headCore,
+
+  for (const lock of sculptedLocks) {
+    const lockMesh = new THREE.Mesh(
+      createTaperedHairLockGeometry(THREE, lock.pts, lock.rx, lock.ry),
       hairMat,
-      wave.points[wave.points.length - 1],
-      [wave.radius, wave.radius, wave.radius],
     );
+    headCore.add(lockMesh);
   }
 
-  return { root, body, head, waveArm, relaxArm, textures };
+  return { root, headPivot, eyelids, textures };
 };
 
 const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
@@ -523,9 +694,17 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
     const initialize = async () => {
       try {
         const THREE = await import("three");
-        const headWrapTexture = await loadTexture(THREE, headWrapUrl);
+        const [bodyTex, headColorTex, headBumpTex, headRoughTex] = await Promise.all([
+          loadTexture(THREE, bodyTextureUrl, true),
+          loadTexture(THREE, headWrapUrl, true),
+          loadTexture(THREE, headBumpUrl, false),
+          loadTexture(THREE, headRoughUrl, false),
+        ]);
         if (disposed || !canvasRef.current || !button) {
-          headWrapTexture.dispose();
+          bodyTex.dispose();
+          headColorTex.dispose();
+          headBumpTex.dispose();
+          headRoughTex.dispose();
           return;
         }
         threeRuntime = THREE;
@@ -540,27 +719,27 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
         renderer.setClearColor(0x000000, 0);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.0;
+        renderer.toneMappingExposure = 1.02;
 
         scene = new THREE.Scene();
 
-        // Warm studio portrait lighting calibrated for rich skin tones and crisp 3D shading.
-        scene.add(new THREE.HemisphereLight(0xfff8f0, 0x2a2f3c, 1.35));
-        const keyLight = new THREE.DirectionalLight(0xfff5ea, 1.35);
-        keyLight.position.set(-3.0, 4.8, 5.2);
+        // Calibrated studio portrait lighting matching the Pixar body's warm soft illumination.
+        scene.add(new THREE.HemisphereLight(0xfff9f2, 0x30333d, 1.4));
+        const keyLight = new THREE.DirectionalLight(0xfff5ea, 1.3);
+        keyLight.position.set(-2.6, 4.6, 5.4);
         scene.add(keyLight);
-        const rimLight = new THREE.DirectionalLight(0x9bc0ff, 1.15);
-        rimLight.position.set(3.8, 3.2, -3.4);
+        const rimLight = new THREE.DirectionalLight(0xa8c6ff, 1.1);
+        rimLight.position.set(3.6, 3.0, -3.2);
         scene.add(rimLight);
-        const fillLight = new THREE.DirectionalLight(0xffe6cf, 0.55);
-        fillLight.position.set(3.5, 1.6, 3.2);
+        const fillLight = new THREE.DirectionalLight(0xffe7d1, 0.58);
+        fillLight.position.set(3.2, 1.4, 3.4);
         scene.add(fillLight);
 
-        const camera = new THREE.PerspectiveCamera(27, 9 / 16, 0.1, 40);
-        camera.position.set(0, 1.94, 9.6);
-        camera.lookAt(0, 1.94, 0);
+        const camera = new THREE.PerspectiveCamera(26, 9 / 16, 0.1, 40);
+        camera.position.set(0, 0.04, 8.95);
+        camera.lookAt(0, 0.04, 0);
 
-        const rig = createCaricatureRig(THREE, headWrapTexture);
+        const rig = createDetailedRig(THREE, bodyTex, headColorTex, headBumpTex, headRoughTex);
         loadedTextures = rig.textures;
         scene.add(rig.root);
 
@@ -621,6 +800,7 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
         const clock = new THREE.Clock();
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         let elapsed = 0;
+        let nextBlink = 3.4;
 
         const animate = () => {
           if (!renderer || !scene || disposed || document.hidden) {
@@ -633,46 +813,51 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
 
           const bounds = button.getBoundingClientRect();
           const centerX = bounds.left + bounds.width / 2;
-          const eyeLineY = bounds.top + bounds.height * 0.24;
+          const eyeLineY = bounds.top + bounds.height * 0.28;
           const horizontalDepth = Math.max(bounds.width * 2.1, window.innerWidth * 0.085);
           const verticalDepth = Math.max(bounds.height * 0.9, window.innerHeight * 0.085);
 
-          // Blend gentle idle look-around when no recent pointer input, locking onto the cursor immediately on move.
+          // Blend gentle idle look-around when idle; lock cleanly onto cursor the instant it moves.
           const idleSeconds = lastPointerMoveAt ? (performance.now() - lastPointerMoveAt) / 1000 : 10;
-          const idleWeight = reducedMotion ? 0 : smoothstep(3.2, 5.2, idleSeconds);
+          const idleWeight = reducedMotion ? 0 : smoothstep(3.5, 5.5, idleSeconds);
 
-          const cursorYaw = clamp(Math.atan2(pointerX - centerX, horizontalDepth), -0.72, 0.72);
-          const cursorPitch = clamp(Math.atan2(pointerY - eyeLineY, verticalDepth), -0.45, 0.45);
-          const idleYaw = Math.sin(elapsed * 0.85) * 0.34;
-          const idlePitch = Math.sin(elapsed * 1.2) * 0.09;
+          const cursorYaw = clamp(Math.atan2(pointerX - centerX, horizontalDepth), -0.66, 0.66);
+          const cursorPitch = clamp(Math.atan2(pointerY - eyeLineY, verticalDepth), -0.42, 0.42);
+          const idleYaw = Math.sin(elapsed * 0.85) * 0.3;
+          const idlePitch = Math.sin(elapsed * 1.18) * 0.08;
 
-          const lookYaw = cursorYaw * (1 - idleWeight) + idleYaw * idleWeight;
-          const lookPitch = cursorPitch * (1 - idleWeight) + idlePitch * idleWeight;
-          const smooth = reducedMotion ? 1 : 1 - Math.exp(-8.5 * delta);
+          const headYaw = cursorYaw * (1 - idleWeight) + idleYaw * idleWeight;
+          const headPitch = cursorPitch * (1 - idleWeight) + idlePitch * idleWeight;
+          const headRoll = -headYaw * 0.13;
+          const smooth = reducedMotion ? 1 : 1 - Math.exp(-9 * delta);
 
-          // Share rotation naturally across torso and neck so the 3D head turns smoothly toward the cursor.
-          const bodyYaw = lookYaw * 0.24;
-          const bodyPitch = lookPitch * 0.14;
-          const headYaw = lookYaw - bodyYaw;
-          const headPitch = lookPitch - bodyPitch;
-          const headRoll = -lookYaw * 0.12;
+          // ONLY the 3D head rotates; the Pixar cartoon body stays rock-steady!
+          rig.headPivot.rotation.y += (headYaw - rig.headPivot.rotation.y) * smooth;
+          rig.headPivot.rotation.x += (headPitch - rig.headPivot.rotation.x) * smooth;
+          rig.headPivot.rotation.z += (headRoll - rig.headPivot.rotation.z) * smooth;
 
-          rig.body.rotation.y += (bodyYaw - rig.body.rotation.y) * smooth;
-          rig.body.rotation.x += (bodyPitch - rig.body.rotation.x) * smooth;
-          rig.head.rotation.y += (headYaw - rig.head.rotation.y) * smooth;
-          rig.head.rotation.x += (headPitch - rig.head.rotation.x) * smooth;
-          rig.head.rotation.z += (headRoll - rig.head.rotation.z) * smooth;
-
+          // Subtle natural 3D eyelid blink every few seconds.
           if (!reducedMotion) {
-            rig.body.position.y = Math.sin(elapsed * 2.1) * 0.028;
-            const waveSpeed = hovering ? 6.5 : 2.3;
-            const waveAmp = hovering ? 0.16 : 0.055;
-            rig.waveArm.rotation.z = Math.sin(elapsed * waveSpeed) * waveAmp;
-            rig.relaxArm.rotation.z = Math.sin(elapsed * 2.1 + 1.2) * 0.03;
+            const blinkTime = elapsed - nextBlink;
+            if (blinkTime >= 0 && blinkTime <= 0.15) {
+              const blink = Math.sin((blinkTime / 0.15) * Math.PI);
+              for (const lid of rig.eyelids) {
+                lid.mesh.visible = true;
+                lid.mesh.rotation.x = lid.restRotX + blink * 0.78;
+              }
+            } else {
+              for (const lid of rig.eyelids) {
+                lid.mesh.visible = false;
+                lid.mesh.rotation.x = lid.restRotX;
+              }
+              if (blinkTime > 0.15) {
+                nextBlink = elapsed + 3.2 + Math.random() * 2.5;
+              }
+            }
           }
 
           rig.root.scale.setScalar(
-            rig.root.scale.x + ((hovering ? 1.055 : 1) - rig.root.scale.x) * smooth,
+            rig.root.scale.x + ((hovering ? 1.045 : 1) - rig.root.scale.x) * smooth,
           );
 
           renderer.render(scene, camera);
