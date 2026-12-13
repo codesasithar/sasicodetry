@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
 import { Play, Calendar, ChevronDown, ChevronUp, ExternalLink, Clapperboard, Film, Heart, Search, X } from "lucide-react";
 import PushPin, { getPinColorForTone } from "@/components/PushPin";
-import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -63,6 +62,7 @@ const categories: Category[] = [
       { title: "Furious 6", year: "2013", trailer: "https://www.youtube.com/results?search_query=Furious+6+2013+official+trailer", poster: "https://image.tmdb.org/t/p/w500/thSmnRdrzPBBospIOJjLZBReqzo.jpg" },
       { title: "Furious Seven", year: "2015", trailer: "https://www.youtube.com/results?search_query=Furious+Seven+2015+official+trailer", poster: "https://image.tmdb.org/t/p/w500/ktofZ9Htrjiy0P6LEowsDaxd3Ri.jpg" },
       { title: "Gladiator", year: "2000", trailer: "https://www.youtube.com/results?search_query=Gladiator+2000+official+trailer", poster: "https://amblin.com/wp-content/uploads/2018/09/gladiator_2001_poster_1.jpg" },
+      { title: "Jailer 2", year: "2026", trailer: "https://www.youtube.com/results?search_query=Jailer+2+2026+official+trailer", poster: "https://upload.wikimedia.org/wikipedia/en/d/dc/Jailer_2_poster.jpg" },
       { title: "James Bond", year: "Collection", trailer: "https://www.youtube.com/results?search_query=James+Bond++official+trailer", poster: "https://image.tmdb.org/t/p/w500/os0V7u6tGAuxINNrHS3LMVJbDa9.jpg" },
       { title: "Kantara: A Legend Chapter 1", year: "2025", trailer: "https://www.youtube.com/results?search_query=Kantara%3A+A+Legend+Chapter+1+2025+official+trailer", poster: "https://image.tmdb.org/t/p/w500/ehQPboTPaIMkMUOoNOh8e7pZ5Rp.jpg" },
       { title: "Mad Max: Fury Road", year: "2015", trailer: "https://www.youtube.com/results?search_query=Mad+Max%3A+Fury+Road+2015+official+trailer", poster: "https://image.tmdb.org/t/p/w500/ulcAi4dKpAjHwYGS08vNyx9H6I9.jpg" },
@@ -100,12 +100,13 @@ const categories: Category[] = [
     movies: [
       { title: "Harry Potter", year: "Collection", trailer: "https://www.youtube.com/results?search_query=Harry+Potter++official+trailer", poster: "https://image.tmdb.org/t/p/w500/SJCnXVBJZh7X7ePLt6XMp6TZAj.jpg" },
       { title: "Life Of Pi", year: "2012", trailer: "https://www.youtube.com/results?search_query=Life+Of+Pi+2012+official+trailer", poster: "https://image.tmdb.org/t/p/w500/iLgRu4hhSr6V1uManX6ukDriiSc.jpg" },
-      { title: "Ramayana: Part 1", year: "2026", trailer: "https://www.youtube.com/results?search_query=Ramayana%3A+Part+1+2026+official+trailer", poster: "https://ramayanariseofalegend.com/assets/images/ipadbannerportrait.jpg" },
+      { title: "Ramayana: Rise Of A Legend", year: "2026", trailer: "https://www.youtube.com/results?search_query=Ramayana%3A+Rise+Of+A+Legend+2026+official+trailer", poster: "https://upload.wikimedia.org/wikipedia/en/4/48/Ramayana_Part_1_%28poster%29.jpg" },
       { title: "The Hobbit: An Unexpected Journey", year: "2012", trailer: "https://www.youtube.com/results?search_query=The+Hobbit%3A+An+Unexpected+Journey+2012+official+trailer", poster: "https://image.tmdb.org/t/p/w500/yHA9Fc37VmpUA5UncTxxo3rTGVA.jpg" },
       { title: "The Hobbit: The Battle Of The Five Armies", year: "2014", trailer: "https://www.youtube.com/results?search_query=The+Hobbit%3A+The+Battle+Of+The+Five+Armies+2014+official+trailer", poster: "https://image.tmdb.org/t/p/w500/xT98tLqatZPQApyRmlPL12LtiWp.jpg" },
       { title: "The Hobbit: The Desolation Of Smaug", year: "2013", trailer: "https://www.youtube.com/results?search_query=The+Hobbit%3A+The+Desolation+Of+Smaug+2013+official+trailer", poster: "https://image.tmdb.org/t/p/w500/xQYiXsheRCDBA39DOrmaw1aSpbk.jpg" },
       { title: "The Lord Of The Rings: The Return Of The King", year: "2003", trailer: "https://www.youtube.com/results?search_query=The+Lord+Of+The+Rings%3A+The+Return+Of+The+King+2003+official+trailer", poster: "https://image.tmdb.org/t/p/w500/rCzpDGLbOoPwLjy3OAm5NUPOTrC.jpg" },
       { title: "The Lord Of The Rings: The Two Towers", year: "2002", trailer: "https://www.youtube.com/results?search_query=The+Lord+Of+The+Rings%3A+The+Two+Towers+2002+official+trailer", poster: "https://image.tmdb.org/t/p/w500/5VTN0pR8gcqV3EPUHHfMGnJYN9L.jpg" },
+      { title: "The Odyssey", year: "2026", trailer: "https://www.youtube.com/results?search_query=The+Odyssey+2026+official+trailer", poster: "https://upload.wikimedia.org/wikipedia/en/9/90/The_Odyssey_%282026_film%29_poster.jpg" },
     ],
   },
   {
@@ -326,32 +327,37 @@ const MovieCard = ({
   onToggleFavorite: () => void;
 }) => (
   <Dialog>
-    <Card
-      className="group relative overflow-hidden rounded-xl border-border/60 bg-card/65 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5 animate-fade-in"
+    <article
+      className="movie-photo-card group animate-fade-in"
       style={{ animationDelay: `${Math.min(index, 8) * 0.035}s` }}
     >
+      <span className="role-photo-pin" aria-hidden="true">
+        <PushPin color={getPinColorForTone(undefined, index)} size={28} />
+      </span>
+
       <DialogTrigger asChild>
-        <button type="button" className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset">
-          <div className="relative aspect-[2/3] overflow-hidden bg-muted">
-            <MoviePoster movie={movie} className="transition-transform duration-300 group-hover:scale-[1.03]" />
-            <div className="absolute inset-0 bg-gradient-to-t from-background/70 via-transparent to-transparent opacity-75 transition-opacity group-hover:opacity-100" />
-            <span className="absolute bottom-2 left-2 right-2 line-clamp-2 text-xs font-medium text-foreground/90 sm:text-sm">
-              {category}
-            </span>
-            <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+        <button
+          type="button"
+          className="flex flex-1 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b8442a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fcfaf6]"
+        >
+          <div className="movie-photo-frame">
+            <MoviePoster movie={movie} className="movie-photo-image" />
+            <span className="absolute inset-0 z-[3] flex items-center justify-center bg-black/15 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
               <span className="rounded-full bg-primary/95 p-2.5 text-primary-foreground shadow-lg">
                 <Play className="h-4 w-4 fill-current" aria-hidden="true" />
               </span>
             </span>
           </div>
-          <div className="min-h-[4.5rem] p-3 pr-11 sm:min-h-[5rem] sm:p-3.5 sm:pr-11">
-            <h3 className="mb-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-primary sm:text-[0.95rem]">
-              {movie.title}
-            </h3>
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Calendar className="h-3 w-3" aria-hidden="true" />
+
+          <div className="movie-photo-caption">
+            <h3 className="movie-photo-name">{movie.title}</h3>
+            <p className="movie-photo-year">
+              <Calendar className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
               <span>{movie.year}</span>
-            </div>
+            </p>
+            <span className="movie-photo-badge" title={category}>
+              {category}
+            </span>
           </div>
         </button>
       </DialogTrigger>
@@ -359,16 +365,16 @@ const MovieCard = ({
       <button
         type="button"
         className={cn(
-          "absolute right-2 top-2 z-10 grid h-9 w-9 place-items-center rounded-full border border-foreground/20 bg-background/45 text-foreground shadow-sm backdrop-blur transition hover:scale-105 hover:bg-background/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-          isFavorite && "border-primary/50 bg-primary text-primary-foreground hover:bg-primary/90"
+          "absolute right-3.5 top-3.5 z-10 grid h-8 w-8 place-items-center rounded-full border border-white/30 bg-black/45 text-white shadow-sm backdrop-blur-sm transition hover:scale-105 hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:right-4 sm:top-4",
+          isFavorite && "border-primary/60 bg-primary text-primary-foreground hover:bg-primary/90"
         )}
         aria-label={isFavorite ? `Remove ${movie.title} from saved movies` : `Save ${movie.title}`}
         aria-pressed={isFavorite}
         onClick={onToggleFavorite}
       >
-        <Heart className={cn("h-4 w-4", isFavorite && "fill-current")} aria-hidden="true" />
+        <Heart className={cn("h-3.5 w-3.5", isFavorite && "fill-current")} aria-hidden="true" />
       </button>
-    </Card>
+    </article>
 
     <DialogContent className="sm:max-w-lg bg-card/95 backdrop-blur-xl border-border/60">
       <DialogHeader className="sr-only">
@@ -608,17 +614,19 @@ const Movies = () => {
           </div>
 
           {filteredMovies.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-              {visibleMovies.map((movie, index) => (
-                <MovieCard
-                  key={`${movie.category}-${movie.title}`}
-                  movie={movie}
-                  category={movie.category}
-                  index={index}
-                  isFavorite={favoriteIds.includes(movie.title)}
-                  onToggleFavorite={() => toggleFavorite(movie.title)}
-                />
-              ))}
+            <div className="role-models-board">
+              <div className="movies-photo-grid">
+                {visibleMovies.map((movie, index) => (
+                  <MovieCard
+                    key={`${movie.category}-${movie.title}`}
+                    movie={movie}
+                    category={movie.category}
+                    index={index}
+                    isFavorite={favoriteIds.includes(movie.title)}
+                    onToggleFavorite={() => toggleFavorite(movie.title)}
+                  />
+                ))}
+              </div>
             </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-border/70 bg-card/30 px-5 py-12 text-center">

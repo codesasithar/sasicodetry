@@ -102,7 +102,6 @@ const ScrollRobot = () => {
             alt=""
             className="scroll-robot-fallback"
             decoding="async"
-            fetchPriority="low"
           />
           <Sasibot3D buttonRef={robotRef} onReady={markRobotReady} />
         </span>
