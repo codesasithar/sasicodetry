@@ -230,13 +230,22 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
           }
 
           // Upper lid tracks vertical gaze smoothly; lower lid lifts gently during Duchenne hover smile!
-          const gazeLidOffset = targetEyePitch * 0.4;
+          const gazeLidOffset = targetEyePitch * 0.38;
           for (const lid of rig.upperLids) {
-            lid.group.rotation.x = lid.restRotX + gazeLidOffset + blink * 0.84;
+            lid.group.rotation.x = lid.restRotX + gazeLidOffset + blink * 0.79;
           }
           for (const lid of rig.lowerLids) {
             lid.group.rotation.x =
-              lid.restRotX + gazeLidOffset * 0.22 - smileWeight * 0.07 - blink * 0.2;
+              lid.restRotX + gazeLidOffset * 0.24 - smileWeight * 0.085 - blink * 0.175;
+          }
+
+          // Synchronize 3D groomed eyebrows 1:1 with brow-ridge lift morph + subtle curious gaze tilt!
+          const curiousAsym = clamp(lookYaw * 0.16, -0.09, 0.09) * (0.4 + 0.6 * idleWeight);
+          for (const brow of rig.eyebrows) {
+            const sideLift = browWeight + Math.max(0, brow.side * curiousAsym);
+            brow.group.position.y = brow.restY + sideLift * 0.02 - blink * 0.004;
+            brow.group.position.z = brow.restZ + sideLift * 0.004;
+            brow.group.rotation.z = brow.restRotZ + brow.side * (browWeight * 0.024 + curiousAsym * 0.24);
           }
 
           rig.root.scale.setScalar(

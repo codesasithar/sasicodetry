@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import { attachPixarEyes } from "./eyes";
+import { attachPixarEyebrows } from "./facialGroom";
 import { attachPixarHair, evaluateHairWaveField } from "./hairAndGroom";
 import { createDetailedEar, createDetailedHeadGeometry } from "./headGeometry";
 import {
@@ -7,7 +8,6 @@ import {
   HEAD_DIMS,
   PIXAR_PALETTE,
   type ThreeRuntime,
-  projectFrontToHeadSurface,
 } from "./landmarks";
 import {
   applyPixarHairShading,
@@ -16,6 +16,8 @@ import {
 } from "./studioLighting";
 import {
   createEyeballTexture,
+  createEyebrowTextures,
+  createEyelidTextures,
   createFlowFieldHairTextures,
   createPixarHairCardAtlas,
   createProjectedHeadPBRTextures,
@@ -39,11 +41,13 @@ const loadBodyTexture = (THREE: ThreeRuntime, url: string) =>
 
 /**
  * Assembles the high-accuracy 3D Pixar Sasibot rig:
- *  - Precision orthographic photo-projected 360° PBR face textures from `sasibot-3d-mascot.png`
- *  - Exact-proportion 144x108 anatomical head sculpt with smile/brow/blink morph targets
- *  - Multi-layer 3D glossy Pixar eyes & skin-matched almond eyelids aligned 1:1 with reference
- *  - Fluffy tousled S-wave 3D Pixar hair curls & anatomically sculpted 3D ears
- *  - Balanced bright studio softbox IBL + warm 3-point rig preventing double-shadow muddiness
+ *  - Precision 1536x768 photo-projected 360° PBR face textures + 19,000+ crisp beard/mustache fibers
+ *  - Exact-proportion 160x120 anatomical head sculpt with recessed orbits, rounded button nose,
+ *    sculpted nasolabial smile contours, and Duchenne smile/brow/blink morph targets
+ *  - Multi-layer 3D glossy Pixar eyes & UV-textured supratarsal-crease almond eyelids matched 1:1
+ *  - Two-layer 3D feathery groomed Pixar eyebrows animating in lockstep with expressions
+ *  - Continuous ocean-wave 3D Pixar hair cloud + feathery wisp halo & AO-shaded 3D ears
+ *  - Velvety Pixar matte-satin skin shader with skin-gated warm SSS & balanced studio softbox rig
  */
 export const createSasibotScene = async (
   THREE: ThreeRuntime,
@@ -61,23 +65,25 @@ export const createSasibotScene = async (
   const studioEnvRT = createPixarStudioEnvironment(THREE, renderer);
   scene.environment = studioEnvRT.texture;
 
-  // 2. Balanced Bright Studio Lighting (tuned for photo-projected Pixar albedo — luminous, zero double-shadow!)
-  scene.add(new THREE.HemisphereLight(0xfffbf6, 0xc79979, 1.44));
+  // 2. Balanced Velvety Pixar Studio Lighting (luminous creamy caramel, zero waxy glare!)
+  scene.add(new THREE.HemisphereLight(0xfffbf6, 0xc89a7b, 1.38));
 
-  const keyLight = new THREE.DirectionalLight(0xfff7ee, 0.74);
-  keyLight.position.set(-2.8, 4.4, 5.8);
+  const keyLight = new THREE.DirectionalLight(0xfff7ee, 0.68);
+  keyLight.position.set(-2.9, 4.3, 5.8);
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xffeede, 0.42);
-  fillLight.position.set(3.8, 1.5, 4.2);
+  const fillLight = new THREE.DirectionalLight(0xffeede, 0.44);
+  fillLight.position.set(3.8, 1.5, 4.3);
   scene.add(fillLight);
 
   // Subtle warm champagne rim for silky hair wave & ear separation
-  const rimLight = new THREE.DirectionalLight(0xffe6ca, 0.68);
+  const rimLight = new THREE.DirectionalLight(0xffe6ca, 0.64);
   rimLight.position.set(3.4, 3.4, -3.5);
   scene.add(rimLight);
 
   const eyeballTexture = createEyeballTexture(THREE);
+  const lidMaps = createEyelidTextures(THREE, headMaps.orbitalSkinRgb);
+  const browMaps = createEyebrowTextures(THREE);
   const hairMaps = createFlowFieldHairTextures(THREE, evaluateHairWaveField);
   const hairCardAtlas = createPixarHairCardAtlas(THREE);
 
@@ -87,6 +93,11 @@ export const createSasibotScene = async (
     headMaps.normalMap,
     headMaps.roughnessMap,
     eyeballTexture,
+    lidMaps.upperMap,
+    lidMaps.lowerMap,
+    lidMaps.normalMap,
+    browMaps.albedoMap,
+    browMaps.normalMap,
     hairMaps.colorMap,
     hairMaps.normalMap,
     hairCardAtlas.albedoMap,
@@ -111,9 +122,9 @@ export const createSasibotScene = async (
   // --- TUCKED SHADOWED ANATOMICAL NECK (cleanly recessed inside V-collar) ---
   const neckMat = new THREE.MeshPhysicalMaterial({
     color: 0x8e502e,
-    roughness: 0.74,
+    roughness: 0.78,
     metalness: 0.0,
-    envMapIntensity: 0.24,
+    envMapIntensity: 0.2,
   });
   const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.128, 0.23, 24), neckMat);
   neckMesh.position.set(-0.015, 0.132, -0.09);
@@ -129,20 +140,20 @@ export const createSasibotScene = async (
   headCore.scale.setScalar(1.03);
   headPivot.add(headCore);
 
-  // Precision photo-projected Pixar face material with synchronized micro-normals & warm SSS
+  // Velvety Pixar matte-satin face material with synchronized dermal pore/beard normals & skin-gated SSS
   const headMaterial = new THREE.MeshPhysicalMaterial({
     map: headMaps.albedoMap,
     normalMap: headMaps.normalMap,
-    normalScale: new THREE.Vector2(0.36, 0.36),
+    normalScale: new THREE.Vector2(0.42, 0.42),
     roughnessMap: headMaps.roughnessMap,
     roughness: 1.0,
     metalness: 0.0,
-    clearcoat: 0.04,
-    clearcoatRoughness: 0.58,
-    sheen: 0.22,
-    sheenRoughness: 0.68,
-    sheenColor: new THREE.Color(0xffcab0),
-    envMapIntensity: 0.36,
+    clearcoat: 0.015,
+    clearcoatRoughness: 0.72,
+    sheen: 0.3,
+    sheenRoughness: 0.76,
+    sheenColor: new THREE.Color(0xffd2b8),
+    envMapIntensity: 0.26,
   });
   applyWarmSkinSubsurface(headMaterial, 0.12);
 
@@ -151,60 +162,81 @@ export const createSasibotScene = async (
   headMesh.morphTargetInfluences = [0, 0, 0];
   headCore.add(headMesh);
 
-  // Subtle recessed anatomical nostrils tucked cleanly underneath the sculpted alar wings
-  const nostrilMat = new THREE.MeshStandardMaterial({
-    color: 0x5c2714,
-    roughness: 0.92,
-  });
-  const nostrilGeo = new THREE.SphereGeometry(1, 14, 10);
-  for (const side of [-1, 1] as const) {
-    const [nx, ny, nz] = projectFrontToHeadSurface(side * 0.088, -0.345, -0.012);
-    const nostril = new THREE.Mesh(nostrilGeo, nostrilMat);
-    nostril.position.set(nx, ny, nz);
-    nostril.scale.set(0.015, 0.006, 0.011);
-    nostril.rotation.set(0.55, side * 0.24, -side * 0.18);
-    headCore.add(nostril);
-  }
-
-  // Skin-matched eyelid material blending seamlessly into projected eye socket surroundings
-  const lidSkinMat = new THREE.MeshPhysicalMaterial({
-    color: 0xda8f5e,
-    roughness: 0.48,
+  // UV-textured skin-matched eyelid materials (supratarsal crease + lash root + shared velvety finish!)
+  const upperLidSkinMat = new THREE.MeshPhysicalMaterial({
+    map: lidMaps.upperMap,
+    normalMap: lidMaps.normalMap,
+    normalScale: new THREE.Vector2(0.32, 0.32),
+    roughness: 0.62,
     metalness: 0.0,
-    clearcoat: 0.04,
-    clearcoatRoughness: 0.58,
-    sheen: 0.22,
-    sheenRoughness: 0.68,
-    sheenColor: new THREE.Color(0xffcab0),
-    envMapIntensity: 0.34,
+    clearcoat: 0.015,
+    clearcoatRoughness: 0.72,
+    sheen: 0.3,
+    sheenRoughness: 0.76,
+    sheenColor: new THREE.Color(0xffd2b8),
+    envMapIntensity: 0.26,
   });
-  applyWarmSkinSubsurface(lidSkinMat, 0.12);
+  applyWarmSkinSubsurface(upperLidSkinMat, 0.12);
+
+  const lowerLidSkinMat = new THREE.MeshPhysicalMaterial({
+    map: lidMaps.lowerMap,
+    normalMap: lidMaps.normalMap,
+    normalScale: new THREE.Vector2(0.24, 0.24),
+    roughness: 0.62,
+    metalness: 0.0,
+    clearcoat: 0.015,
+    clearcoatRoughness: 0.72,
+    sheen: 0.3,
+    sheenRoughness: 0.76,
+    sheenColor: new THREE.Color(0xffd2b8),
+    envMapIntensity: 0.26,
+  });
+  applyWarmSkinSubsurface(lowerLidSkinMat, 0.12);
 
   // --- PRECISION-ALIGNED 3D PIXAR ALMOND EYES ---
   const { eyeballs, upperLids, lowerLids } = attachPixarEyes(
     THREE,
     headCore,
     eyeballTexture,
-    lidSkinMat,
+    upperLidSkinMat,
+    lowerLidSkinMat,
   );
 
-  // --- ANATOMICAL 3D EARS (matched warm golden-caramel + subtle cartilage SSS!) ---
+  // --- TWO-LAYER 3D FEATHERY GROOMED PIXAR EYEBROWS ---
+  const eyebrowMat = new THREE.MeshStandardMaterial({
+    map: browMaps.albedoMap,
+    normalMap: browMaps.normalMap,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.76,
+    metalness: 0.0,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    envMapIntensity: 0.18,
+  });
+  applyPixarHairShading(eyebrowMat, 0.32);
+  const eyebrows = attachPixarEyebrows(THREE, headCore, eyebrowMat);
+
+  // --- ANATOMICAL 3D EARS (matched velvety golden-caramel + sculpted vertex AO + warm cartilage SSS!) ---
   const earSkinMat = new THREE.MeshPhysicalMaterial({
     color: PIXAR_PALETTE.earSkin,
-    roughness: 0.48,
+    vertexColors: true,
+    roughness: 0.6,
     metalness: 0.0,
-    clearcoat: 0.04,
-    clearcoatRoughness: 0.58,
-    sheen: 0.28,
-    sheenRoughness: 0.6,
-    sheenColor: new THREE.Color(0xffb48e),
-    envMapIntensity: 0.36,
+    clearcoat: 0.015,
+    clearcoatRoughness: 0.72,
+    sheen: 0.32,
+    sheenRoughness: 0.68,
+    sheenColor: new THREE.Color(0xffbd9a),
+    envMapIntensity: 0.26,
   });
-  applyWarmSkinSubsurface(earSkinMat, 0.22);
+  applyWarmSkinSubsurface(earSkinMat, 0.2);
 
   const earInnerMat = new THREE.MeshStandardMaterial({
     color: PIXAR_PALETTE.earInner,
-    roughness: 0.74,
+    roughness: 0.82,
   });
 
   for (const side of [-1, 1] as const) {
@@ -254,6 +286,7 @@ export const createSasibotScene = async (
     eyeballs,
     upperLids,
     lowerLids,
+    eyebrows,
     textures,
     disposeExtra: () => {
       scene.environment = null;

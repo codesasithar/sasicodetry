@@ -171,11 +171,11 @@ const createOceanWaveHairCloudGeometry = (THREE: ThreeRuntime): THREE.BufferGeom
       const absAz = Math.abs(az);
 
       // Relaxed, organic wavy front hairline matching `sasibot-3d-mascot.png` (soft left wave dip,
-      // gentle sweeping lift toward open right forehead — never a straight ruler-cut lineup!)
+      // gentle sweeping lift toward open right forehead — never a blocky shelf!)
       const frontScallop =
-        (0.032 * Math.sin(az * 4.6 + 0.9) -
-          0.034 * Math.exp(-(((az + 0.34) / 0.32) ** 2)) +
-          0.022 * Math.exp(-(((az - 0.42) / 0.38) ** 2))) *
+        (0.022 * Math.sin(az * 4.4 + 0.9) -
+          0.024 * Math.exp(-(((az + 0.32) / 0.34) ** 2)) +
+          0.02 * Math.exp(-(((az - 0.42) / 0.38) ** 2))) *
         (1 - smoothstep(0.88, 1.24, absAz));
       const edgeEl = evaluateHairlineEl(az) + frontScallop;
       const el = (Math.PI / 2) * (1 - v) + edgeEl * v;

@@ -40,16 +40,16 @@ export const createPixarStudioEnvironment = (
     envScene.add(panel);
   };
 
-  // Warm key softbox upper-left-front (creates one crisp, clean Pixar studio eye sparkle!)
-  addSoftbox(0xfff6eb, 2.5, [-6.5, 6.5, 9.5], [6.4, 5.4, 1]);
+  // Warm key softbox upper-left-front (clean velvety Pixar lighting without harsh waxy glare!)
+  addSoftbox(0xfff6eb, 2.0, [-6.5, 6.5, 9.5], [7.0, 5.8, 1]);
   // Gentle fill softbox right
-  addSoftbox(0xffe9d4, 1.25, [9, 3, 7], [7.5, 6.0, 1]);
+  addSoftbox(0xffe9d4, 1.18, [9, 3, 7], [7.8, 6.2, 1]);
   // Soft overhead studio skylight
-  addSoftbox(0xfff8f0, 1.1, [0, 11, 2], [8, 6.5, 1]);
-  // Subtle warm champagne rim behind-right for silky hair edge
-  addSoftbox(0xffe2c2, 1.6, [7, 5, -9], [5.0, 6.5, 1]);
+  addSoftbox(0xfff8f0, 1.0, [0, 11, 2], [8.5, 6.8, 1]);
+  // Subtle warm champagne rim behind-right for silky hair & ear separation
+  addSoftbox(0xffe2c2, 1.48, [7, 5, -9], [5.4, 6.5, 1]);
   // Gentle warm bounce floor
-  addSoftbox(0xdca880, 0.9, [0, -9, 3], [11, 11, 1]);
+  addSoftbox(0xdca880, 0.86, [0, -9, 3], [11, 11, 1]);
 
   const envRT = pmrem.fromScene(envScene, 0.04);
 
@@ -67,22 +67,24 @@ export const createPixarStudioEnvironment = (
 
 /**
  * Adds subtle Pixar-style warm peach-terracotta subsurface scattering (SSS) wrap-lighting
- * along shadow terminators & grazing edges so skin never looks grey or flat.
+ * gated strictly to warm skin areas (leaving dark beard & brows velvety deep!) so cheeks,
+ * nose tip, eyelids, and ears glow organically without looking waxy or flat.
  */
-export const applyWarmSkinSubsurface = (material: THREE.MeshPhysicalMaterial, strength = 0.16): void => {
+export const applyWarmSkinSubsurface = (material: THREE.MeshPhysicalMaterial, strength = 0.14): void => {
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <dithering_fragment>",
       `
       float sssNdotV = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);
-      float sssRim = pow(1.0 - sssNdotV, 2.3) * ${(strength * 0.42).toFixed(3)};
-      vec3 sssTint = vec3(1.0, 0.44, 0.22);
-      gl_FragColor.rgb += diffuseColor.rgb * sssTint * (${(strength * 0.22).toFixed(3)} + sssRim);
+      float sssSkinMask = smoothstep(0.06, 0.28, diffuseColor.r - diffuseColor.b * 0.72);
+      float sssRim = pow(1.0 - sssNdotV, 2.4) * ${(strength * 0.44).toFixed(3)};
+      vec3 sssTint = vec3(1.0, 0.46, 0.24);
+      gl_FragColor.rgb += diffuseColor.rgb * sssTint * sssSkinMask * (${(strength * 0.18).toFixed(3)} + sssRim);
       #include <dithering_fragment>
       `,
     );
   };
-  material.customProgramCacheKey = () => `pixar-warm-sss-${strength.toFixed(2)}`;
+  material.customProgramCacheKey = () => `pixar-warm-sss-v2-${strength.toFixed(2)}`;
 };
 
 /**
