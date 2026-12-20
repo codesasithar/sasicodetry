@@ -20,19 +20,24 @@ import {
   Clock,
   Dices,
   GalleryHorizontalEnd,
+  Headphones,
   LampDesk,
   LayoutGrid,
   Library,
+  Pause,
+  Play,
   RotateCw,
   Search,
   Sparkles,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import MobileTypingReveal from "@/components/MobileTypingReveal";
 import PushPin, { getPinColorForTone } from "@/components/PushPin";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 // Existing asset imports
 const briefHistoryOfTime = "/lovable-uploads/9187ac54-4777-4333-b976-3dfd06f39c82.webp";
@@ -65,12 +70,29 @@ interface Book {
   spineHeight: number;
   spineWidth: number;
   spineStyle: "banded" | "minimal" | "emblem" | "striped";
+  audioSummary: string;
+  audioTitle: string;
+  audioDuration: string;
 }
 
 type ShelfView = "spines" | "shelf" | "grid";
-type LampMode = "spotlight" | "warm" | "off";
+type LampMode = "spotlight" | "warm" | "starlight" | "off";
 
 const BOOKMARK_STORAGE_KEY = "portfolio-library-bookmarks";
+
+const READING_VIBES = [
+  "Deep Focus",
+  "Midnight Cosmos",
+  "Morning Pages",
+  "Quiet Flow",
+];
+
+const formatAudioTime = (seconds: number): string => {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+};
 
 const books: Book[] = [
   {
@@ -90,6 +112,9 @@ const books: Book[] = [
     spineHeight: 1.0,
     spineWidth: 50,
     spineStyle: "emblem",
+    audioSummary: "/audio/books/brief-history-of-time.m4a",
+    audioTitle: "Why Time Only Moves Forward",
+    audioDuration: "1:39",
   },
   {
     id: "2",
@@ -108,6 +133,9 @@ const books: Book[] = [
     spineHeight: 1.04,
     spineWidth: 54,
     spineStyle: "banded",
+    audioSummary: "/audio/books/atomic-habits.m4a",
+    audioTitle: "Why Systems Beat Goals",
+    audioDuration: "1:46",
   },
   {
     id: "3",
@@ -126,6 +154,9 @@ const books: Book[] = [
     spineHeight: 0.96,
     spineWidth: 54,
     spineStyle: "striped",
+    audioSummary: "/audio/books/rich-dad-poor-dad.m4a",
+    audioTitle: "Assets That Pay While You Sleep",
+    audioDuration: "1:27",
   },
   {
     id: "4",
@@ -142,8 +173,11 @@ const books: Book[] = [
     spineColor: "148 38% 22%",
     spineAccent: "42 86% 70%",
     spineHeight: 1.08,
-    spineWidth: 62,
+    spineWidth: 60,
     spineStyle: "banded",
+    audioSummary: "/audio/books/origin-of-species.m4a",
+    audioTitle: "Evolution Favors Adaptability Over Strength",
+    audioDuration: "1:37",
   },
   {
     id: "5",
@@ -162,6 +196,9 @@ const books: Book[] = [
     spineHeight: 0.9,
     spineWidth: 46,
     spineStyle: "minimal",
+    audioSummary: "/audio/books/mind-is-your-business.m4a",
+    audioTitle: "Master the Supercomputer Inside Your Head",
+    audioDuration: "1:43",
   },
   {
     id: "6",
@@ -180,6 +217,9 @@ const books: Book[] = [
     spineHeight: 0.98,
     spineWidth: 52,
     spineStyle: "emblem",
+    audioSummary: "/audio/books/power-of-subconscious-mind.m4a",
+    audioTitle: "Reprogram Your Subconscious Mind Before Bed",
+    audioDuration: "1:32",
   },
   {
     id: "7",
@@ -198,6 +238,9 @@ const books: Book[] = [
     spineHeight: 0.87,
     spineWidth: 44,
     spineStyle: "minimal",
+    audioSummary: "/audio/books/dopamine-detox.m4a",
+    audioTitle: "Reset Your Brain for Deep Focus",
+    audioDuration: "1:36",
   },
   {
     id: "8",
@@ -216,6 +259,9 @@ const books: Book[] = [
     spineHeight: 1.02,
     spineWidth: 52,
     spineStyle: "striped",
+    audioSummary: "/audio/books/life-lessons-brain-surgeon.m4a",
+    audioTitle: "Rewire Your Mind Like a Brain Surgeon",
+    audioDuration: "1:28",
   },
   {
     id: "9",
@@ -234,6 +280,9 @@ const books: Book[] = [
     spineHeight: 0.93,
     spineWidth: 46,
     spineStyle: "emblem",
+    audioSummary: "/audio/books/ikigai.m4a",
+    audioTitle: "Ikigai Secrets of Okinawan Centenarians",
+    audioDuration: "1:33",
   },
   {
     id: "10",
@@ -252,51 +301,110 @@ const books: Book[] = [
     spineHeight: 0.99,
     spineWidth: 52,
     spineStyle: "banded",
+    audioSummary: "/audio/books/the-white-tiger.m4a",
+    audioTitle: "The Cost of Escaping the Rooster Coop",
+    audioDuration: "1:28",
   },
 ];
 
-const ShelfCactus = ({
-  bloomed,
-  wiggling,
-  onClick,
+/* Interactive Brass & Glass Hourglass Curio (replaces cactus) */
+const ShelfHourglass = ({
+  flips,
+  flowing,
+  onFlip,
 }: {
-  bloomed: boolean;
-  wiggling: boolean;
-  onClick: () => void;
+  flips: number;
+  flowing: boolean;
+  onFlip: () => void;
 }) => (
   <button
     type="button"
-    className="library-cactus-btn"
-    data-bloomed={bloomed}
-    data-wiggling={wiggling}
-    onClick={onClick}
-    title={bloomed ? "Cactus is blooming! Tap to wiggle" : "Tap the shelf cactus to make it bloom"}
-    aria-label={bloomed ? "Blooming shelf cactus, click to wiggle" : "Shelf cactus, click to make it bloom"}
+    className="library-curio-btn library-hourglass-btn"
+    data-flowing={flowing}
+    onClick={onFlip}
+    title="Click to flip the reading hourglass"
+    aria-label="Reading hourglass curio. Click to flip and start sand flow"
   >
-    <svg className="library-cactus" viewBox="0 0 88 140" role="img" aria-hidden="true">
-      <ellipse cx="44" cy="134" rx="25" ry="3" fill="hsl(var(--palette-deep-space) / 0.3)" />
-      {/* Tiny desert blossom that pops open when clicked */}
-      <g className="library-cactus-flower">
-        <circle cx="45" cy="17" r="6" fill="hsl(345 88% 66%)" />
-        <circle cx="39" cy="21" r="4.5" fill="hsl(352 92% 74%)" />
-        <circle cx="51" cy="21" r="4.5" fill="hsl(352 92% 74%)" />
-        <circle cx="45" cy="20" r="3" fill="hsl(48 98% 72%)" />
-      </g>
-      <path className="library-cactus-body" d="M31 98V44c0-9 6-16 14-16s14 7 14 16v54H31Z" />
+    <span
+      className="library-hourglass-rotor"
+      style={{ transform: `rotate(${flips * 180}deg)` }}
+    >
+      <svg className="library-curio-svg" viewBox="0 0 64 104" role="img" aria-hidden="true">
+        {/* Brass frame pillars */}
+        <rect x="10" y="6" width="44" height="6" rx="2.5" className="library-curio-brass" />
+        <rect x="10" y="92" width="44" height="6" rx="2.5" className="library-curio-brass" />
+        <rect x="14" y="12" width="2.5" height="80" rx="1" className="library-curio-pillar" />
+        <rect x="47.5" y="12" width="2.5" height="80" rx="1" className="library-curio-pillar" />
+        {/* Glass bulbs */}
+        <path
+          d="M19 13h26c0 17-9 29-13 39 4 10 13 22 13 39H19c0-17 9-29 13-39-4-10-13-22-13-39Z"
+          className="library-hourglass-glass"
+        />
+        {/* Upper sand */}
+        <path
+          d="M23 23h18c-1.5 11-6 18-9 24-3-6-7.5-13-9-24Z"
+          className="library-hourglass-sand-top"
+        />
+        {/* Flowing sand stream */}
+        <line x1="32" y1="50" x2="32" y2="85" className="library-hourglass-stream" />
+        {/* Lower sand pile */}
+        <path
+          d="M21 89c2-9 7-15 11-16 4 1 9 7 11 16H21Z"
+          className="library-hourglass-sand-bottom"
+        />
+        {/* Glass specular highlight */}
+        <path
+          d="M22.5 17c.5 9 3.5 17 6 23"
+          fill="none"
+          stroke="hsl(0 0% 100% / 0.42)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </svg>
+    </span>
+    <span className="library-curio-tag">{flowing ? "Flowing" : "Flip"}</span>
+  </button>
+);
+
+/* Interactive Steaming Coffee Mug on Mini Book Stack Curio */
+const ShelfCoffeeCurio = ({
+  vibe,
+  steamingBoost,
+  onSip,
+}: {
+  vibe: string;
+  steamingBoost: boolean;
+  onSip: () => void;
+}) => (
+  <button
+    type="button"
+    className="library-curio-btn library-coffee-btn"
+    data-boost={steamingBoost}
+    onClick={onSip}
+    title={`Reading mood: ${vibe} — click to freshen your cup`}
+    aria-label={`Steaming coffee mug on book stack. Current mood ${vibe}. Click to cycle mood`}
+  >
+    <svg className="library-curio-svg library-coffee-svg" viewBox="0 0 84 114" role="img" aria-hidden="true">
+      {/* Gentle rising steam wisps */}
+      <path className="library-steam-path library-steam-1" d="M31 35c-3-6 4-10 1-17" />
+      <path className="library-steam-path library-steam-2" d="M40 33c-3-7 4-11 1-19" />
+      <path className="library-steam-path library-steam-3" d="M49 36c-2-5 3-9 1-15" />
+      {/* Ceramic mug */}
       <path
-        className="library-cactus-body"
-        d="M32 70h-5v-9c0-6-4-10-9-10s-9 4-9 10v13c0 9 7 16 16 16h7V80h-7c-3 0-5-2-5-6V61c0-2 1-3 2-3s2 1 2 3v16h8V70Z"
+        d="M55 48h7c5 0 8 3.5 8 8.5S67 65 62 65h-7"
+        fill="none"
+        className="library-mug-handle"
       />
-      <path
-        className="library-cactus-body"
-        d="M56 58h6v-8c0-6 4-10 9-10s9 4 9 10v13c0 9-7 16-16 16h-8V69h8c3 0 5-2 5-6V50c0-2-1-3-2-3s-2 1-2 3v15h-9V58Z"
-      />
-      <path className="library-cactus-rib" d="M39 39v51M47 37v55M54 44v44M17 56v13M72 47v14" />
-      <path className="library-cactus-shade" d="M45 28c8 0 14 7 14 16v54H45V28Z" opacity=".2" />
-      <path className="library-cactus-pot" d="M25 100h38l-4 30H29l-4-30Z" />
-      <rect className="library-cactus-rim" x="22" y="96" width="44" height="7" rx="2" />
-      <path d="M32 109h24" stroke="hsl(var(--palette-cloud) / 0.24)" strokeWidth="1.5" strokeLinecap="round" />
+      <rect x="22" y="42" width="35" height="31" rx="5" className="library-mug-body" />
+      <ellipse cx="39.5" cy="43.5" rx="15" ry="3" className="library-mug-coffee" />
+      <path d="M27 50v15" stroke="hsl(0 0% 100% / 0.28)" strokeWidth="2" strokeLinecap="round" />
+      {/* Mini horizontal stacked books under the mug */}
+      <rect x="10" y="75" width="62" height="14" rx="2.5" className="library-stack-book-1" />
+      <line x1="17" y1="82" x2="54" y2="82" className="library-stack-foil" />
+      <rect x="6" y="90" width="70" height="16" rx="2.5" className="library-stack-book-2" />
+      <line x1="14" y1="98" x2="62" y2="98" className="library-stack-foil" />
     </svg>
+    <span className="library-curio-tag">{vibe}</span>
   </button>
 );
 
@@ -385,19 +493,22 @@ const libraryNotes = [
 
 const LAMP_LABELS: Record<LampMode, string> = {
   spotlight: "Spotlight",
-  warm: "Warm Lamp",
+  warm: "Golden Hour",
+  starlight: "Starlight",
   off: "Lamp Off",
 };
 
 const DUST_MOTES = [
-  { left: "18%", top: "24%", delay: "0s", duration: "7.5s", size: "3px" },
-  { left: "34%", top: "48%", delay: "1.4s", duration: "9.2s", size: "2px" },
-  { left: "47%", top: "18%", delay: "2.6s", duration: "8.4s", size: "3.5px" },
-  { left: "62%", top: "36%", delay: "0.7s", duration: "10.1s", size: "2.5px" },
-  { left: "74%", top: "22%", delay: "3.1s", duration: "7.9s", size: "3px" },
-  { left: "82%", top: "54%", delay: "1.9s", duration: "8.8s", size: "2px" },
-  { left: "27%", top: "66%", delay: "4.0s", duration: "9.5s", size: "2.5px" },
-  { left: "56%", top: "62%", delay: "2.1s", duration: "7.2s", size: "3px" },
+  { left: "14%", top: "22%", delay: "0s", duration: "8.2s", size: "3px" },
+  { left: "26%", top: "52%", delay: "1.3s", duration: "9.6s", size: "2.2px" },
+  { left: "39%", top: "18%", delay: "2.5s", duration: "8.8s", size: "3.5px" },
+  { left: "51%", top: "40%", delay: "0.6s", duration: "10.4s", size: "2.6px" },
+  { left: "64%", top: "20%", delay: "3.1s", duration: "8.1s", size: "3px" },
+  { left: "76%", top: "56%", delay: "1.8s", duration: "9.1s", size: "2.4px" },
+  { left: "86%", top: "30%", delay: "2.2s", duration: "7.8s", size: "3px" },
+  { left: "31%", top: "70%", delay: "4.0s", duration: "9.8s", size: "2.5px" },
+  { left: "58%", top: "68%", delay: "2.1s", duration: "7.6s", size: "3px" },
+  { left: "70%", top: "14%", delay: "0.9s", duration: "11s", size: "2px" },
 ];
 
 const loadInitialBookmarks = (): string[] => {
@@ -428,11 +539,23 @@ const Bookshelf = () => {
   const [lampChainPulling, setLampChainPulling] = useState(false);
   const [isCoverFlipped, setIsCoverFlipped] = useState(false);
   const [hoveredShelfIndex, setHoveredShelfIndex] = useState<number | null>(null);
+  const [plankShineX, setPlankShineX] = useState<number>(50);
   const [rouletteIndex, setRouletteIndex] = useState<number | null>(null);
   const [celebratingPick, setCelebratingPick] = useState(false);
-  const [cactusBloomed, setCactusBloomed] = useState(false);
-  const [cactusWiggling, setCactusWiggling] = useState(false);
+  const [hourglassFlips, setHourglassFlips] = useState(0);
+  const [hourglassFlowing, setHourglassFlowing] = useState(false);
+  const [vibeIndex, setVibeIndex] = useState(0);
+  const [coffeeBoost, setCoffeeBoost] = useState(false);
   const [coverTilt, setCoverTilt] = useState({ x: -10, y: 2, glareX: 30, glareY: 20 });
+
+  // NotebookLM Audio Overview playback state
+  const summaryAudioRef = useRef<HTMLAudioElement>(null);
+  const [playingAudioBookId, setPlayingAudioBookId] = useState<string | null>(null);
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
+  const [isAudioMuted, setIsAudioMuted] = useState(false);
+  const [audioCurrentTime, setAudioCurrentTime] = useState(0);
+  const [audioDurationSec, setAudioDurationSec] = useState(0);
+  const [audioPlaybackRate, setAudioPlaybackRate] = useState<1 | 1.25 | 1.5>(1);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const shelfTrackRef = useRef<HTMLDivElement>(null);
@@ -441,6 +564,7 @@ const Bookshelf = () => {
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const isProgrammaticScrollRef = useRef(false);
   const rouletteTimeoutsRef = useRef<number[]>([]);
+  const hourglassTimerRef = useRef<number>(0);
   const dragStateRef = useRef<{ active: boolean; startX: number; scrollLeft: number; moved: boolean }>({
     active: false,
     startX: 0,
@@ -478,10 +602,10 @@ const Bookshelf = () => {
   const activeNote = activeBook ? libraryNotes.find((note) => note.book === activeBook.title) : null;
   const isActiveBookmarked = activeBook ? bookmarkedIds.includes(activeBook.id) : false;
 
-  // Dynamic spotlight horizontal position (%) tracks hovered book or active book
+  // Dynamic spotlight horizontal position (%) smoothly tracks hovered or active book
   const spotlightIndex = hoveredShelfIndex ?? rouletteIndex ?? (activeBookIndex >= 0 ? activeBookIndex : 0);
   const spotlightPercent =
-    visibleBooks.length <= 1 ? 50 : 12 + (spotlightIndex / Math.max(1, visibleBooks.length - 1)) * 76;
+    visibleBooks.length <= 1 ? 50 : 14 + (spotlightIndex / Math.max(1, visibleBooks.length - 1)) * 72;
 
   // Persist bookmarks
   useEffect(() => {
@@ -492,24 +616,26 @@ const Bookshelf = () => {
     }
   }, [bookmarkedIds]);
 
-  // Reset back-cover flip whenever the featured book changes
+  // Reset back-cover flip whenever featured book changes
   useEffect(() => {
     setIsCoverFlipped(false);
   }, [activeFeaturedBookId]);
 
-  // Clean up roulette timers on unmount
+  // Clean up timers on unmount
   useEffect(() => {
     return () => {
       rouletteTimeoutsRef.current.forEach((id) => window.clearTimeout(id));
+      if (hourglassTimerRef.current) window.clearTimeout(hourglassTimerRef.current);
     };
   }, []);
 
-  // Auto-advance rotation when user is not interacting
+  // Auto-advance rotation when idle
   useEffect(() => {
     if (
       shelfView === "grid" ||
       isShelfPaused ||
       isShelfPointerOver ||
+      isAudioPlaying ||
       selectedBook ||
       isCoverFlipped ||
       rouletteIndex !== null ||
@@ -523,10 +649,120 @@ const Bookshelf = () => {
         const currentIndex = visibleBookIds.indexOf(currentId);
         return visibleBookIds[(currentIndex + 1 + visibleBookIds.length) % visibleBookIds.length];
       });
-    }, 5600);
+    }, 5800);
 
     return () => window.clearInterval(timer);
-  }, [visibleBookIds, shelfView, isShelfPaused, isShelfPointerOver, selectedBook, isCoverFlipped, rouletteIndex]);
+  }, [
+    visibleBookIds,
+    shelfView,
+    isShelfPaused,
+    isShelfPointerOver,
+    isAudioPlaying,
+    selectedBook,
+    isCoverFlipped,
+    rouletteIndex,
+  ]);
+
+  // Pause audio cleanly if component unmounts
+  useEffect(() => {
+    const audioEl = summaryAudioRef.current;
+    return () => {
+      if (audioEl) {
+        audioEl.pause();
+      }
+    };
+  }, []);
+
+  const pauseOtherPageAudio = () => {
+    const own = summaryAudioRef.current;
+    document.querySelectorAll<HTMLAudioElement>("audio").forEach((el) => {
+      if (el !== own && !el.paused) {
+        el.pause();
+      }
+    });
+  };
+
+  const playBookAudio = useCallback(
+    (book: Book, restartIfSame = false) => {
+      const audio = summaryAudioRef.current;
+      if (!audio) return;
+
+      pauseOtherPageAudio();
+
+      if (playingAudioBookId === book.id && !restartIfSame) {
+        if (audio.paused) {
+          audio.playbackRate = audioPlaybackRate;
+          void audio.play().catch(() => {});
+        }
+        return;
+      }
+
+      audio.pause();
+      audio.src = book.audioSummary;
+      audio.currentTime = 0;
+      audio.muted = isAudioMuted;
+      audio.playbackRate = audioPlaybackRate;
+      setPlayingAudioBookId(book.id);
+      setAudioCurrentTime(0);
+      setAudioDurationSec(0);
+      void audio.play().catch(() => {
+        setIsAudioPlaying(false);
+      });
+    },
+    [playingAudioBookId, audioPlaybackRate, isAudioMuted]
+  );
+
+  const toggleAudioPlayback = useCallback(
+    (book: Book) => {
+      const audio = summaryAudioRef.current;
+      if (!audio) return;
+      if (playingAudioBookId !== book.id) {
+        playBookAudio(book, true);
+        return;
+      }
+      if (audio.paused) {
+        pauseOtherPageAudio();
+        audio.playbackRate = audioPlaybackRate;
+        void audio.play().catch(() => {});
+      } else {
+        audio.pause();
+      }
+    },
+    [playingAudioBookId, playBookAudio, audioPlaybackRate]
+  );
+
+  const stopBookAudio = useCallback(() => {
+    const audio = summaryAudioRef.current;
+    if (!audio) return;
+    audio.pause();
+    audio.currentTime = 0;
+    setAudioCurrentTime(0);
+    setIsAudioPlaying(false);
+  }, []);
+
+  const seekBookAudio = (nextSeconds: number) => {
+    const audio = summaryAudioRef.current;
+    if (!audio) return;
+    audio.currentTime = nextSeconds;
+    setAudioCurrentTime(nextSeconds);
+  };
+
+  const cycleAudioSpeed = () => {
+    const nextRate: 1 | 1.25 | 1.5 =
+      audioPlaybackRate === 1 ? 1.25 : audioPlaybackRate === 1.25 ? 1.5 : 1;
+    setAudioPlaybackRate(nextRate);
+    if (summaryAudioRef.current) {
+      summaryAudioRef.current.playbackRate = nextRate;
+    }
+  };
+
+  const toggleAudioMute = () => {
+    setIsAudioMuted((prev) => {
+      const next = !prev;
+      if (summaryAudioRef.current) summaryAudioRef.current.muted = next;
+      return next;
+    });
+  };
 
   const toggleBookmark = useCallback((bookId: string) => {
     setBookmarkedIds((prev) =>
@@ -536,19 +772,39 @@ const Bookshelf = () => {
 
   const cycleLampMode = () => {
     setLampMode((current) =>
-      current === "spotlight" ? "warm" : current === "warm" ? "off" : "spotlight"
+      current === "spotlight"
+        ? "warm"
+        : current === "warm"
+          ? "starlight"
+          : current === "starlight"
+            ? "off"
+            : "spotlight"
     );
     setLampChainPulling(true);
-    window.setTimeout(() => setLampChainPulling(false), 460);
+    window.setTimeout(() => setLampChainPulling(false), 480);
   };
 
-  const handleCactusTap = () => {
-    setCactusBloomed((prev) => !prev);
-    setCactusWiggling(false);
-    window.requestAnimationFrame(() => {
-      setCactusWiggling(true);
-      window.setTimeout(() => setCactusWiggling(false), 620);
-    });
+  const handleHourglassFlip = () => {
+    setHourglassFlips((count) => count + 1);
+    setHourglassFlowing(true);
+    if (hourglassTimerRef.current) window.clearTimeout(hourglassTimerRef.current);
+    hourglassTimerRef.current = window.setTimeout(() => {
+      setHourglassFlowing(false);
+    }, 5500);
+  };
+
+  const handleCoffeeSip = () => {
+    setVibeIndex((idx) => (idx + 1) % READING_VIBES.length);
+    setCoffeeBoost(true);
+    window.setTimeout(() => setCoffeeBoost(false), 1100);
+  };
+
+  const handleShelfUnitPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "mouse") return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width) return;
+    const pct = Math.max(4, Math.min(96, ((event.clientX - rect.left) / rect.width) * 100));
+    setPlankShineX(pct);
   };
 
   const triggerSurprisePick = () => {
@@ -573,7 +829,7 @@ const Bookshelf = () => {
     const startIdx = Math.max(0, activeBookIndex);
 
     for (let step = 1; step <= totalSteps; step++) {
-      const delay = 62 + Math.round((step / totalSteps) * (step / totalSteps) * 145);
+      const delay = 68 + Math.round((step / totalSteps) * (step / totalSteps) * 160);
       elapsed += delay;
       const isFinal = step === totalSteps;
       const idx = isFinal ? targetIdx : (startIdx + step) % visibleBooks.length;
@@ -586,7 +842,7 @@ const Bookshelf = () => {
           const endTimer = window.setTimeout(() => {
             setRouletteIndex(null);
             setCelebratingPick(false);
-          }, 760);
+          }, 820);
           rouletteTimeoutsRef.current.push(endTimer);
         }
       }, elapsed);
@@ -602,7 +858,7 @@ const Bookshelf = () => {
     if (searchQuery) setSearchQuery("");
     setFeaturedBookId(match.id);
     setCelebratingPick(true);
-    window.setTimeout(() => setCelebratingPick(false), 780);
+    window.setTimeout(() => setCelebratingPick(false), 820);
     stageRef.current?.scrollIntoView({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       block: "nearest",
@@ -616,8 +872,8 @@ const Bookshelf = () => {
     const px = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
     const py = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
     setCoverTilt({
-      x: (px - 0.5) * 26,
-      y: (0.5 - py) * 18,
+      x: (px - 0.5) * 24,
+      y: (0.5 - py) * 16,
       glareX: Math.round(px * 100),
       glareY: Math.round(py * 100),
     });
@@ -682,7 +938,7 @@ const Bookshelf = () => {
     });
     const timer = window.setTimeout(() => {
       isProgrammaticScrollRef.current = false;
-    }, 520);
+    }, 540);
     return () => window.clearTimeout(timer);
   }, [activeFeaturedBookId, shelfView]);
 
@@ -742,7 +998,6 @@ const Bookshelf = () => {
     const onScroll = () => scheduleCurve(true);
     const onResize = () => scheduleCurve(false);
 
-    // Desktop mouse wheel gently scrubs the 3D shelf horizontally when hovering over it
     const onWheel = (event: WheelEvent) => {
       if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       if (shelf.scrollWidth <= shelf.clientWidth + 8) return;
@@ -812,6 +1067,7 @@ const Bookshelf = () => {
     readerSourceRef.current = { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
     setReaderTab("note");
     setSelectedBook(book);
+    playBookAudio(book);
   };
 
   const navigateReaderBook = useCallback(
@@ -821,14 +1077,15 @@ const Bookshelf = () => {
       if (idx === -1) return;
       const nextBook = visibleBooks[(idx + offset + visibleBooks.length) % visibleBooks.length];
       setReaderFlipping(true);
+      playBookAudio(nextBook, true);
       window.setTimeout(() => {
         setSelectedBook(nextBook);
         setFeaturedBookId(nextBook.id);
         setReaderTab("note");
         setReaderFlipping(false);
-      }, 180);
+      }, 190);
     },
-    [selectedBook, visibleBooks]
+    [selectedBook, visibleBooks, playBookAudio]
   );
 
   const switchReaderPage = (tab: "note" | "takeaway") => {
@@ -837,7 +1094,7 @@ const Bookshelf = () => {
     window.setTimeout(() => {
       setReaderTab(tab);
       setReaderFlipping(false);
-    }, 170);
+    }, 180);
   };
 
   // Keyboard navigation inside the Open Book dialog
@@ -897,18 +1154,128 @@ const Bookshelf = () => {
     const focusIdx = hoveredShelfIndex ?? rouletteIndex;
     if (focusIdx === null) return 0;
     const delta = idx - focusIdx;
-    if (delta === -1) return -4.5;
-    if (delta === 1) return 4.5;
+    if (delta === -1) return -4.2;
+    if (delta === 1) return 4.2;
     if (delta === -2) return -1.8;
     if (delta === 2) return 1.8;
     return 0;
   };
 
-  const activeAccent = activeBook?.spineAccent ?? "187 92% 54%";
-  const activeSpineTint = activeBook?.spineColor ?? "215 28% 18%";
+  // Show hovered book's accent color immediately for silky color harmony
+  const spotlightBook =
+    (hoveredShelfIndex !== null ? visibleBooks[hoveredShelfIndex] : null) ?? activeBook;
+  const activeAccent = spotlightBook?.spineAccent ?? "187 92% 54%";
+  const activeSpineTint = spotlightBook?.spineColor ?? "215 28% 18%";
+
+  const renderAudioOverviewPlayer = (book: Book, variant: "lectern" | "reader") => {
+    const isThisBookLoaded = playingAudioBookId === book.id;
+    const isThisBookPlaying = isThisBookLoaded && isAudioPlaying;
+    const currentSec = isThisBookLoaded ? audioCurrentTime : 0;
+    const totalSec = isThisBookLoaded && audioDurationSec > 0 ? audioDurationSec : 0;
+    const progressPct = totalSec > 0 ? Math.min(100, (currentSec / totalSec) * 100) : 0;
+
+    return (
+      <div
+        className={`library-nlm-player library-nlm-player-${variant}`}
+        data-playing={isThisBookPlaying}
+        role="region"
+        aria-label={`NotebookLM audio summary for ${book.title}`}
+      >
+        <div className="library-nlm-top">
+          <button
+            type="button"
+            className="library-nlm-play-btn"
+            onClick={() => toggleAudioPlayback(book)}
+            aria-label={
+              isThisBookPlaying
+                ? `Pause NotebookLM audio summary for ${book.title}`
+                : `Play NotebookLM audio summary for ${book.title}`
+            }
+          >
+            {isThisBookPlaying ? <Pause size={15} aria-hidden="true" /> : <Play size={15} className="translate-x-[1px]" aria-hidden="true" />}
+          </button>
+
+          <div className="library-nlm-meta">
+            <div className="library-nlm-badge-row">
+              <span className="library-nlm-badge">
+                <Headphones size={11} aria-hidden="true" />
+                <span>NotebookLM Audio Summary</span>
+              </span>
+              <span className="library-nlm-wave" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+            </div>
+            <p className="library-nlm-episode">{book.audioTitle}</p>
+          </div>
+
+          <div className="library-nlm-tools">
+            <button
+              type="button"
+              className="library-nlm-tool-btn"
+              onClick={cycleAudioSpeed}
+              aria-label={`Playback speed ${audioPlaybackRate}x. Click to change`}
+              title="Change playback speed"
+            >
+              {audioPlaybackRate}×
+            </button>
+            <button
+              type="button"
+              className="library-nlm-tool-btn"
+              onClick={toggleAudioMute}
+              aria-label={isAudioMuted ? "Unmute audio summary" : "Mute audio summary"}
+              title={isAudioMuted ? "Unmute" : "Mute"}
+            >
+              {isAudioMuted ? <VolumeX size={13} aria-hidden="true" /> : <Volume2 size={13} aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+
+        <div className="library-nlm-scrubber-row">
+          <span className="library-nlm-time">{formatAudioTime(currentSec)}</span>
+          <div className="library-nlm-track">
+            <span className="library-nlm-track-fill" style={{ width: `${progressPct}%` }} />
+            <input
+              type="range"
+              min={0}
+              max={totalSec || 100}
+              step={0.25}
+              value={isThisBookLoaded ? currentSec : 0}
+              disabled={!isThisBookLoaded || totalSec === 0}
+              aria-label={`Seek NotebookLM audio for ${book.title}`}
+              onChange={(event) => seekBookAudio(Number(event.target.value))}
+            />
+          </div>
+          <span className="library-nlm-time">
+            {totalSec > 0 ? formatAudioTime(totalSec) : book.audioDuration}
+          </span>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <section id="bookshelf" className="section-container bg-background">
+      {/* Persistent audio engine for instant NotebookLM Audio Overview playback on click */}
+      <audio
+        ref={summaryAudioRef}
+        preload="none"
+        onPlay={() => setIsAudioPlaying(true)}
+        onPause={() => setIsAudioPlaying(false)}
+        onEnded={() => {
+          setIsAudioPlaying(false);
+          setAudioCurrentTime(0);
+        }}
+        onLoadedMetadata={(event) => {
+          setAudioDurationSec(event.currentTarget.duration || 0);
+        }}
+        onTimeUpdate={(event) => {
+          setAudioCurrentTime(event.currentTarget.currentTime);
+        }}
+      />
       <div className="mx-auto w-full max-w-7xl">
         <div className="mb-10 text-center sm:mb-14">
           <div className="mb-4 flex items-center justify-center gap-2.5 sm:gap-3">
@@ -1045,7 +1412,7 @@ const Bookshelf = () => {
               </p>
             </div>
 
-            {/* Interactive Library Stage: Overhead Lamp, 3D Flippable Lectern & Multi-Mode Animated Shelf */}
+            {/* Interactive Library Stage: Overhead Lamp, 3D Flippable Lectern & Living Morphing Shelf */}
             <div ref={stageRef}>
               {visibleBooks.length === 0 ? (
                 <div className="library-empty-state">
@@ -1073,6 +1440,7 @@ const Bookshelf = () => {
                       "--book-accent": activeAccent,
                       "--book-spine-tint": activeSpineTint,
                       "--spotlight-x": `${spotlightPercent.toFixed(1)}%`,
+                      "--plank-shine-x": `${plankShineX.toFixed(1)}%`,
                     } as CSSProperties
                   }
                   onPointerEnter={() => setIsShelfPointerOver(true)}
@@ -1097,7 +1465,7 @@ const Bookshelf = () => {
                     }
                   }}
                 >
-                  {/* Ambient dynamic atmosphere: color-reactive glow, sweeping lamp cone & floating dust motes */}
+                  {/* Ambient dynamic atmosphere: color-reactive glow, sweeping lamp cone & floating particles */}
                   <div className="library-stage-ambient" aria-hidden="true">
                     <span className="library-stage-beam" />
                     <span className="library-stage-grid" />
@@ -1139,7 +1507,7 @@ const Bookshelf = () => {
                         data-pulling={lampChainPulling}
                         onClick={cycleLampMode}
                         aria-label={`Reading lamp mode: ${LAMP_LABELS[lampMode]}. Click to switch`}
-                        title="Pull the chain to change shelf lighting"
+                        title="Pull the chain to cycle shelf lighting atmospheres"
                       >
                         <LampDesk size={14} aria-hidden="true" />
                         <span>{LAMP_LABELS[lampMode]}</span>
@@ -1303,18 +1671,19 @@ const Bookshelf = () => {
                           <div className="library-feature-cta-row">
                             <button type="button" className="library-open-book" onClick={openFeaturedBook}>
                               <BookOpen size={16} aria-hidden="true" />
-                              <span>Open this book</span>
+                              <span>Open & listen</span>
                               <ChevronRight size={16} aria-hidden="true" />
                             </button>
                             <span className="library-shelf-hint hidden sm:inline">
                               {shelfView === "spines"
-                                ? "Hover any spine to part neighbors · click to pull off shelf"
-                                : "Scroll or drag the 3D shelf · hover a book to peek inside"}
+                                ? "Hover to reveal cover · click any book to play NotebookLM summary"
+                                : "Scroll or drag the 3D shelf · click any book to play audio summary"}
                             </span>
                             <span className="library-shelf-hint sm:hidden">
-                              Tap a spine to inspect · tap center book to open
+                              Tap a book to hear its NotebookLM summary
                             </span>
                           </div>
+                          {renderAudioOverviewPlayer(activeBook, "lectern")}
                         </div>
                       </div>
 
@@ -1323,7 +1692,7 @@ const Bookshelf = () => {
                         <div className="library-shelf-label">
                           <span className="library-shelf-led" aria-hidden="true" />
                           <span>
-                            {shelfView === "spines" ? "INTERACTIVE SPINE RACK" : "3D COVER-FLOW SHELF"} ·{" "}
+                            {shelfView === "spines" ? "LIVING COVER-MORPH SHELF" : "3D COVER-FLOW SHELF"} ·{" "}
                             {String(visibleBooks.length).padStart(2, "0")} VOLUMES
                           </span>
                         </div>
@@ -1338,7 +1707,7 @@ const Bookshelf = () => {
                               onClick={() => setShelfView("spines")}
                             >
                               <Library size={14} aria-hidden="true" />
-                              <span>Spines</span>
+                              <span>Living Shelf</span>
                             </button>
                             <button
                               type="button"
@@ -1385,8 +1754,12 @@ const Bookshelf = () => {
                         </div>
                       </div>
 
-                      {/* SHELF UNIT: Interactive Spines Rack OR 3D Cover-Flow */}
-                      <div className="library-shelf-unit" data-view={shelfView}>
+                      {/* SHELF UNIT: Living Spine-to-Cover Morph Rack OR 3D Cover-Flow */}
+                      <div
+                        className="library-shelf-unit"
+                        data-view={shelfView}
+                        onPointerMove={handleShelfUnitPointerMove}
+                      >
                         <div className="library-shelf-wall-glow" aria-hidden="true" />
 
                         {shelfView === "spines" ? (
@@ -1394,24 +1767,36 @@ const Bookshelf = () => {
                             ref={spineTrackRef}
                             className="library-spine-rack"
                             role="group"
-                            aria-label="Interactive book spines shelf"
+                            aria-label="Interactive living bookshelf — hover to reveal full book covers"
                             onPointerLeave={() => setHoveredShelfIndex(null)}
                           >
-                            <span className="library-bookend library-bookend-left hidden md:block" aria-hidden="true" />
+                            {/* Left Creative Desk Curio: Interactive Flipping Hourglass */}
+                            <div className="library-shelf-curio hidden lg:flex">
+                              <ShelfHourglass
+                                flips={hourglassFlips}
+                                flowing={hourglassFlowing}
+                                onFlip={handleHourglassFlip}
+                              />
+                            </div>
 
                             {visibleBooks.map((book, idx) => {
                               const isCurrent = book.id === activeFeaturedBookId;
+                              const isHovered = hoveredShelfIndex === idx;
                               const isRouletteHit = rouletteIndex === idx;
                               const isBookmarked = bookmarkedIds.includes(book.id);
+                              // Show full cover smoothly when hovered, active (when nothing else is hovered), or roulette hit
+                              const isRevealed = isHovered || isRouletteHit || (isCurrent && hoveredShelfIndex === null);
                               const leanDeg = getDominoLean(idx);
 
                               return (
                                 <button
                                   key={book.id}
                                   type="button"
-                                  className="library-spine-book"
+                                  className="library-morph-book"
                                   data-spine-id={book.id}
                                   data-active={isCurrent}
+                                  data-revealed={isRevealed}
+                                  data-hovered={isHovered}
                                   data-roulette={isRouletteHit}
                                   data-style={book.spineStyle}
                                   data-bookmarked={isBookmarked}
@@ -1430,6 +1815,7 @@ const Bookshelf = () => {
                                   onPointerEnter={() => setHoveredShelfIndex(idx)}
                                   onFocus={() => setHoveredShelfIndex(idx)}
                                   onClick={(event) => {
+                                    playBookAudio(book);
                                     if (isCurrent) {
                                       selectBook(book, event.currentTarget);
                                     } else {
@@ -1438,45 +1824,49 @@ const Bookshelf = () => {
                                   }}
                                   onDoubleClick={(event) => selectBook(book, event.currentTarget)}
                                 >
-                                  {/* Hover Mini Cover Popover */}
-                                  <span className="library-spine-tooltip" aria-hidden="true">
-                                    <img src={book.cover} alt="" loading="lazy" decoding="async" />
-                                    <span>
-                                      <strong>{book.title}</strong>
-                                      <em>{isCurrent ? "Click to open" : book.author}</em>
+                                  <span className="library-morph-stage">
+                                    {/* Spine View (resting state) */}
+                                    <span className="library-spine-body">
+                                      {isBookmarked && <span className="library-spine-ribbon" aria-hidden="true" />}
+                                      <span className="library-spine-band library-spine-band-top" aria-hidden="true" />
+                                      <span className="library-spine-callno">{book.callNumber}</span>
+                                      <span className="library-spine-title">{book.title}</span>
+                                      <span className="library-spine-author">
+                                        {book.author.split(" ").slice(-1)[0]}
+                                      </span>
+                                      <span
+                                        className="library-spine-band library-spine-band-bottom"
+                                        aria-hidden="true"
+                                      />
+                                      <span className="library-spine-sheen" aria-hidden="true" />
+                                    </span>
+
+                                    {/* Full Cover Photo Face (smoothly glides & unfolds into view on hover/active!) */}
+                                    <span className="library-morph-cover-panel">
+                                      <span className="library-morph-cover-clip">
+                                        <img src={book.cover} alt="" loading="lazy" decoding="async" draggable={false} />
+                                        <span className="library-shelf-spine-highlight" aria-hidden="true" />
+                                        <span className="library-book-sheen" aria-hidden="true" />
+                                        {isBookmarked && <span className="library-mini-ribbon" aria-hidden="true" />}
+                                      </span>
+                                      <span className="library-morph-cover-pages" aria-hidden="true" />
+                                      <span className="library-morph-cover-pill" aria-hidden="true">
+                                        {isCurrent ? "Open book" : book.genre}
+                                      </span>
                                     </span>
                                   </span>
 
-                                  {/* Top page edges visible when book pulls forward */}
-                                  <span className="library-spine-top-pages" aria-hidden="true" />
-
-                                  {/* Main Spine Body */}
-                                  <span className="library-spine-body">
-                                    {isBookmarked && <span className="library-spine-ribbon" aria-hidden="true" />}
-                                    <span className="library-spine-band library-spine-band-top" aria-hidden="true" />
-                                    <span className="library-spine-callno">{book.callNumber}</span>
-                                    <span className="library-spine-title">{book.title}</span>
-                                    <span className="library-spine-author">
-                                      {book.author.split(" ").slice(-1)[0]}
-                                    </span>
-                                    <span className="library-spine-band library-spine-band-bottom" aria-hidden="true" />
-                                    <span className="library-spine-sheen" aria-hidden="true" />
-                                  </span>
-
-                                  {/* Peek of cover jacket along right side when angled */}
-                                  <span className="library-spine-side-cover" aria-hidden="true">
-                                    <img src={book.cover} alt="" loading="lazy" decoding="async" />
-                                  </span>
+                                  <span className="library-morph-ground-shadow" aria-hidden="true" />
                                 </button>
                               );
                             })}
 
-                            <span className="library-bookend library-bookend-right hidden md:block" aria-hidden="true" />
-                            <div className="library-shelf-bookend hidden sm:flex">
-                              <ShelfCactus
-                                bloomed={cactusBloomed}
-                                wiggling={cactusWiggling}
-                                onClick={handleCactusTap}
+                            {/* Right Creative Desk Curio: Steaming Coffee Cup on Stacked Books */}
+                            <div className="library-shelf-curio hidden md:flex">
+                              <ShelfCoffeeCurio
+                                vibe={READING_VIBES[vibeIndex]}
+                                steamingBoost={coffeeBoost}
+                                onSip={handleCoffeeSip}
                               />
                             </div>
                           </div>
@@ -1519,6 +1909,7 @@ const Bookshelf = () => {
                                   onFocus={() => setHoveredShelfIndex(idx)}
                                   onClick={(event) => {
                                     if (dragStateRef.current.moved) return;
+                                    playBookAudio(book);
                                     if (isCurrent) {
                                       selectBook(book, event.currentTarget);
                                     } else {
@@ -1548,20 +1939,15 @@ const Bookshelf = () => {
                                 </button>
                               );
                             })}
-                            <div className="library-shelf-bookend hidden md:flex">
-                              <ShelfCactus
-                                bloomed={cactusBloomed}
-                                wiggling={cactusWiggling}
-                                onClick={handleCactusTap}
-                              />
-                            </div>
                           </div>
                         )}
 
-                        {/* Beveled floating architectural shelf ledge with interactive volume dots & LED under-glow */}
+                        {/* Beveled floating architectural shelf ledge with cursor-tracking shine & scrubber dots */}
                         <div className="library-shelf-plank">
                           <span className="library-shelf-plank-top" aria-hidden="true" />
-                          <span className="library-shelf-plank-front" aria-hidden="true" />
+                          <span className="library-shelf-plank-front" aria-hidden="true">
+                            <span className="library-plank-cursor-shine" />
+                          </span>
                           <div className="library-shelf-progress" aria-hidden="true">
                             <span style={{ width: `${((activeBookIndex + 1) / visibleBooks.length) * 100}%` }} />
                           </div>
@@ -1605,7 +1991,7 @@ const Bookshelf = () => {
                             onClick={() => setShelfView("spines")}
                           >
                             <Library size={14} aria-hidden="true" />
-                            <span>Spines</span>
+                            <span>Living Shelf</span>
                           </button>
                           <button
                             type="button"
@@ -1696,12 +2082,16 @@ const Bookshelf = () => {
       <Dialog
         open={!!selectedBook}
         onOpenChange={(open) => {
-          if (!open) setSelectedBook(null);
+          if (!open) {
+            stopBookAudio();
+            setSelectedBook(null);
+          }
         }}
       >
         {selectedBook && (
           <DialogContent
             id="book-details-pane"
+            hideCloseButton
             className="library-reader-dialog z-[100000] w-[calc(100vw-1.5rem)] max-w-[1120px] gap-0 overflow-y-auto border-0 bg-transparent p-0 text-foreground shadow-none"
             style={
               {
@@ -1729,6 +2119,19 @@ const Bookshelf = () => {
                     <span className="library-reader-edition">
                       {selectedBook.callNumber} · VOLUME {selectedBook.id.padStart(2, "0")}
                     </span>
+                    <DialogClose asChild>
+                      <button
+                        type="button"
+                        className="library-reader-close-btn"
+                        aria-label="Close reading room"
+                        title="Close (Esc)"
+                      >
+                        <span className="library-reader-close-label">Close</span>
+                        <span className="library-reader-close-icon" aria-hidden="true">
+                          <X size={16} strokeWidth={2.25} />
+                        </span>
+                      </button>
+                    </DialogClose>
                   </div>
                   <div className="library-reader-layout">
                     <div className="library-reader-stage">
@@ -1816,7 +2219,7 @@ const Bookshelf = () => {
                           <ChevronLeft size={15} aria-hidden="true" />
                           <span>Prev volume</span>
                         </button>
-                        <span className="library-reader-caption">Turn pages or use ← → keys</span>
+                        <span className="library-reader-caption hidden sm:inline">Turn pages or use ← → keys</span>
                         <button
                           type="button"
                           className="library-reader-nav-btn"
@@ -1858,6 +2261,7 @@ const Bookshelf = () => {
                           {String(selectedBook.id).padStart(2, "0")} / {String(books.length).padStart(2, "0")}
                         </span>
                       </div>
+                      {renderAudioOverviewPlayer(selectedBook, "reader")}
                       <div className="library-reader-summary">
                         <span>FROM THE READING JOURNAL</span>
                         <p>{selectedBook.summary}</p>

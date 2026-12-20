@@ -22,6 +22,18 @@ const App = () => {
     if (typeof document === "undefined") return DEFAULT_THEME_ID;
     return normalizeThemeId(document.documentElement.getAttribute("data-theme"));
   });
+  const [hasFinePointer, setHasFinePointer] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  });
+
+  useEffect(() => {
+    const media = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const updatePointer = () => setHasFinePointer(media.matches);
+    updatePointer();
+    media.addEventListener("change", updatePointer);
+    return () => media.removeEventListener("change", updatePointer);
+  }, []);
 
   useEffect(() => {
     const syncTheme = (event?: Event) => {
@@ -45,7 +57,7 @@ const App = () => {
         />
       )}
       <DiarySketches />
-      {activeTheme === "matrix" ? <LiquidGlassCursor /> : <PencilCursor />}
+      {hasFinePointer && (activeTheme === "matrix" ? <LiquidGlassCursor /> : <PencilCursor />)}
       <TooltipProvider>
         <Toaster />
         <Sonner />

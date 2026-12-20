@@ -23,6 +23,21 @@ const ScrollRobot = () => {
   const [label, setLabel] = useState("INTRO");
   const [chatOpen, setChatOpen] = useState(false);
   const [robotReady, setRobotReady] = useState(false);
+  const [enableDesktop3D, setEnableDesktop3D] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)").matches;
+  });
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 768px) and (hover: hover) and (pointer: fine)");
+    const sync = () => {
+      setEnableDesktop3D(media.matches);
+      if (!media.matches) setRobotReady(false);
+    };
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
 
   const markRobotReady = useCallback((ready: boolean) => setRobotReady(ready), []);
 
@@ -103,7 +118,7 @@ const ScrollRobot = () => {
             className="scroll-robot-fallback"
             decoding="async"
           />
-          <Sasibot3D buttonRef={robotRef} onReady={markRobotReady} />
+          {enableDesktop3D && <Sasibot3D buttonRef={robotRef} onReady={markRobotReady} />}
         </span>
       </button>
 

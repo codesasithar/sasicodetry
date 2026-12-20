@@ -13,14 +13,14 @@ const ScrollToTop = () => {
       }
     };
 
-    window.addEventListener("scroll", toggleVisibility);
+    window.addEventListener("scroll", toggleVisibility, { passive: true });
     return () => window.removeEventListener("scroll", toggleVisibility);
   }, []);
 
   const scrollToTop = () => {
     window.scrollTo({
       top: 0,
-      behavior: "smooth",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
   };
 
@@ -28,8 +28,9 @@ const ScrollToTop = () => {
     <button
       onClick={scrollToTop}
       title="Back to top"
+      style={{ bottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))" }}
       className={`
-        fixed bottom-5 left-4 sm:bottom-6 sm:left-6 z-[9999]
+        fixed left-4 sm:left-6 z-[9999]
         h-12 w-12 sm:h-14 sm:w-14 rounded-full
         flex items-center justify-center
         border-2 border-primary/80 bg-background/90 backdrop-blur text-primary

@@ -13,32 +13,58 @@ const MatrixBackground = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const mobileViewport = window.matchMedia('(max-width: 767px)');
-    let fontSize = mobileViewport.matches ? 18 : 14;
+    let fontSize = mobileViewport.matches ? 22 : 14;
     let drops: number[] = [];
+    let lastWidth = 0;
 
     const readThemePalette = () =>
       getThemeConfig(normalizeThemeId(document.documentElement.getAttribute('data-theme')));
 
     let palette = readThemePalette();
+    const shouldRenderMatrix = () => palette.id !== 'diary';
 
-    // Set canvas size to window size
-    const resizeCanvas = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      fontSize = mobileViewport.matches ? 18 : 14;
+    // Set canvas size to window size (avoid mobile address-bar height-only churn)
+    const resizeCanvas = (force = false) => {
+      const nextWidth = window.innerWidth;
+      const nextHeight = window.innerHeight;
+      if (!force && mobileViewport.matches && nextWidth === lastWidth && Math.abs(nextHeight - canvas.height) < 140) {
+        return;
+      }
+      lastWidth = nextWidth;
+      canvas.width = nextWidth;
+      canvas.height = nextHeight;
+      fontSize = mobileViewport.matches ? 22 : 14;
       drops = Array.from({ length: Math.floor(canvas.width / fontSize) }, () => 1);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+    };
+
+    const startLoop = () => {
+      if (animationRef.current || document.hidden || !shouldRenderMatrix()) return;
+      lastFrame = 0;
+      animationRef.current = requestAnimationFrame(animate);
+    };
+
+    const stopLoop = () => {
+      if (animationRef.current) {
+        cancelAnimationFrame(animationRef.current);
+        animationRef.current = undefined;
+      }
+      lastFrame = 0;
     };
 
     const onThemeChange = (event: Event) => {
       const customEvent = event as CustomEvent<ThemeId>;
       palette = getThemeConfig(normalizeThemeId(customEvent.detail));
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (shouldRenderMatrix()) {
+        resizeCanvas(true);
+        startLoop();
+      } else {
+        stopLoop();
+      }
     };
 
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-    window.addEventListener('portfolio-theme-change', onThemeChange);
+    const onResize = () => resizeCanvas(false);
 
     // Matrix characters - authentic mix of Katakana, Latin letters, and numbers
     const matrix = "アィゥエォカガキギクグケゲコゴサザシジスズセゼソゾタダチヂツヅテデトドナニヌネノハバパヒビピフブプヘベペホボポマミムメモヤユヨラリルレロヮワヰヱヲンヴヵヶABCDEFGHIJKLMNOPQRSTUVWXYZ123456789@#$%^&*()*&%+-/~{[|`]}";
@@ -63,11 +89,6 @@ const MatrixBackground = () => {
         // Draw the character
         ctx.fillText(text, i * fontSize, drops[i] * fontSize);
 
-        // Make the leading character slightly brighter (white)
-        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
-          drops[i] = 0;
-        }
-
         // Increment Y coordinate
         drops[i]++;
 
@@ -81,12 +102,11 @@ const MatrixBackground = () => {
     // Animation loop
     let lastFrame = 0;
     const animate = (time: number) => {
-      if (document.hidden) {
-        animationRef.current = undefined;
-        lastFrame = 0;
+      if (document.hidden || !shouldRenderMatrix()) {
+        stopLoop();
         return;
       }
-      const frameInterval = mobileViewport.matches ? 1000 / 30 : 0;
+      const frameInterval = mobileViewport.matches ? 1000 / 18 : 0;
       if (!lastFrame || !frameInterval || time - lastFrame >= frameInterval) {
         draw();
         lastFrame = time;
@@ -95,23 +115,25 @@ const MatrixBackground = () => {
     };
 
     const onVisibilityChange = () => {
-      if (!document.hidden && !animationRef.current) {
-        lastFrame = 0;
-        animationRef.current = requestAnimationFrame(animate);
+      if (document.hidden) {
+        stopLoop();
+      } else {
+        startLoop();
       }
     };
 
+    resizeCanvas(true);
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('portfolio-theme-change', onThemeChange);
     document.addEventListener('visibilitychange', onVisibilityChange);
-    animationRef.current = requestAnimationFrame(animate);
+    startLoop();
 
     // Cleanup function
     return () => {
-      window.removeEventListener('resize', resizeCanvas);
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('portfolio-theme-change', onThemeChange);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-      }
+      stopLoop();
     };
   }, []);
 
