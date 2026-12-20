@@ -20,7 +20,7 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
     let threeRuntime: ThreeRuntime | null = null;
     let rig: DetailedHeadRig | null = null;
     let resizeObserver: ResizeObserver | null = null;
-    let removeInputListeners: (() => void) | undefined;
+    let removeResizeListener: (() => void) | undefined;
     let resumeAnimation: (() => void) | undefined;
     const idleWindow = window as Window & {
       requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
@@ -33,6 +33,48 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
     let pointerY = window.innerHeight / 2;
     let lastPointerMoveAt = 0;
     let hovering = false;
+
+    const updatePoint = (clientX: number, clientY: number) => {
+      pointerX = clientX;
+      pointerY = clientY;
+      lastPointerMoveAt = performance.now();
+    };
+    const updatePointer = (event: PointerEvent | MouseEvent) => {
+      updatePoint(event.clientX, event.clientY);
+    };
+    const updateTouch = (event: TouchEvent) => {
+      const touch = event.touches[0] ?? event.changedTouches[0];
+      if (!touch) return;
+      updatePoint(touch.clientX, touch.clientY);
+    };
+    const onEnter = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      hovering = true;
+      updatePointer(event);
+    };
+    const onLeave = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") hovering = false;
+    };
+
+    window.addEventListener("pointermove", updatePointer, { passive: true });
+    window.addEventListener("pointerdown", updatePointer, { passive: true });
+    window.addEventListener("mousemove", updatePointer, { passive: true });
+    window.addEventListener("touchstart", updateTouch, { passive: true });
+    window.addEventListener("touchmove", updateTouch, { passive: true });
+    window.addEventListener("touchend", updateTouch, { passive: true });
+    button?.addEventListener("pointerenter", onEnter);
+    button?.addEventListener("pointerleave", onLeave);
+
+    const removeInputListeners = () => {
+      window.removeEventListener("pointermove", updatePointer);
+      window.removeEventListener("pointerdown", updatePointer);
+      window.removeEventListener("mousemove", updatePointer);
+      window.removeEventListener("touchstart", updateTouch);
+      window.removeEventListener("touchmove", updateTouch);
+      window.removeEventListener("touchend", updateTouch);
+      button?.removeEventListener("pointerenter", onEnter);
+      button?.removeEventListener("pointerleave", onLeave);
+    };
 
     const initialize = async () => {
       try {
@@ -79,7 +121,7 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
           if (!renderer || !canvasRef.current) return;
           const { width, height } = canvasRef.current.getBoundingClientRect();
           if (width <= 0 || height <= 0) return;
-          const maxPixelRatio = window.matchMedia("(pointer: coarse)").matches ? 1.5 : 2;
+          const maxPixelRatio = window.matchMedia("(pointer: coarse), (max-width: 767px)").matches ? 1.5 : 2;
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
           renderer.setSize(width, height, false);
           camera.aspect = width / height;
@@ -89,47 +131,8 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
         resizeObserver = new ResizeObserver(resize);
         resizeObserver.observe(canvas);
         window.addEventListener("resize", resize);
+        removeResizeListener = () => window.removeEventListener("resize", resize);
         resize();
-
-        const updatePointer = (event: PointerEvent) => {
-          pointerX = event.clientX;
-          pointerY = event.clientY;
-          lastPointerMoveAt = performance.now();
-        };
-        const updateTouch = (event: TouchEvent) => {
-          const touch = event.touches[0] ?? event.changedTouches[0];
-          if (!touch) return;
-          pointerX = touch.clientX;
-          pointerY = touch.clientY;
-          lastPointerMoveAt = performance.now();
-        };
-        const onEnter = (event: PointerEvent) => {
-          if (event.pointerType !== "mouse") return;
-          hovering = true;
-          updatePointer(event);
-        };
-        const onLeave = (event: PointerEvent) => {
-          if (event.pointerType === "mouse") hovering = false;
-        };
-
-        window.addEventListener("pointermove", updatePointer, { passive: true });
-        window.addEventListener("pointerdown", updatePointer, { passive: true });
-        window.addEventListener("touchstart", updateTouch, { passive: true });
-        window.addEventListener("touchmove", updateTouch, { passive: true });
-        window.addEventListener("touchend", updateTouch, { passive: true });
-        button.addEventListener("pointerenter", onEnter);
-        button.addEventListener("pointerleave", onLeave);
-
-        removeInputListeners = () => {
-          window.removeEventListener("resize", resize);
-          window.removeEventListener("pointermove", updatePointer);
-          window.removeEventListener("pointerdown", updatePointer);
-          window.removeEventListener("touchstart", updateTouch);
-          window.removeEventListener("touchmove", updateTouch);
-          window.removeEventListener("touchend", updateTouch);
-          button.removeEventListener("pointerenter", onEnter);
-          button.removeEventListener("pointerleave", onLeave);
-        };
 
         const clock = new THREE.Clock();
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -315,7 +318,8 @@ const Sasibot3D = ({ buttonRef, onReady }: Sasibot3DProps) => {
       cancelPendingInitialization();
       if (animationFrame) window.cancelAnimationFrame(animationFrame);
       resizeObserver?.disconnect();
-      removeInputListeners?.();
+      removeResizeListener?.();
+      removeInputListeners();
       if (rig) {
         rig.textures.forEach((texture) => texture.dispose());
         rig.disposeExtra();

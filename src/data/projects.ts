@@ -42,15 +42,15 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     category: "AI/ML",
     buildsCategory: "On-device AI workspace",
     description:
-      "Privacy-first medical AI research workspace running 4 on-device diagnostic studios locally in the browser via ONNX Runtime Web, with optional Firebase cloud sync across Android and desktop.",
+      "Privacy-first medical AI research workspace running 5 on-device diagnostic studios locally in the browser via ONNX Runtime Web, paired with Three.js PBR 3D anatomy atlases and optional Firebase cloud sync.",
     buildsDescription:
-      "A privacy-first clinical AI research workspace running four on-device ONNX Runtime Web studios locally in WebAssembly, paired with optional Android cloud sync.",
+      "A privacy-first clinical AI research workspace running five on-device ONNX Runtime Web studios locally in WebAssembly, paired with interactive Three.js PBR 3D anatomy studios, personalized Care Plans, and optional Android cloud sync.",
     highlights: [
-      "Runs 4 diagnostic AI studios 100% locally in WebAssembly with zero automatic file uploads: Alzheimer's MRI AI (3-model CNN ensemble + spatial CAM), Retinopathy Fundus AI (5-stage ICDR grading + CAM overlay), CKD Kidney AI (tabular neural ensemble + CKD-EPI 2021 eGFR), and Sepsis ICU AI (6-hour temporal vitals models + qSOFA/SIRS checks).",
-      "Includes Smart Photo Check validation, plain-language summaries, benchmark tables, and JSON export.",
-      "Syncs saved research records and uploaded documents across Android and desktop via Firebase Auth & Realtime Database.",
+      "Runs 5 diagnostic AI studios 100% locally in WebAssembly with zero automatic file uploads: Brain MRI AI (Alzheimer's ensemble + CAM), Retinopathy Fundus AI (5-stage ICDR grading), CKD Kidney AI (CKD-EPI 2021 eGFR), Sepsis ICU AI (6-hour vitals trajectory), and Chest X-Ray AI (18 thoracic patterns + spatial attention heatmap).",
+      "Features interactive Three.js PBR 3D Human Anatomy studios (128-structure full-body écorché plus Brain, Eye, Kidney, and Heart & Lungs atlases) with layer toggles and condition localization.",
+      "Includes Patient/Clinician mode switching, personalized Care Plans with doctor checklists, Doctor-Ready PDF export, and optional Firebase Auth & Realtime Database sync across Android and desktop.",
     ],
-    technologies: ["ONNX Runtime Web", "WebAssembly", "Deep Learning", "Firebase", "Android Sync", "JavaScript"],
+    technologies: ["ONNX Runtime Web", "WebAssembly", "Three.js", "Deep Learning", "Firebase", "JavaScript"],
     icon: ScanLine,
     liveUrl: "https://scanyou-e46ce.web.app",
     media: "scanyou-gallery",
