@@ -123,20 +123,6 @@ const books: Book[] = [
   }
 ];
 
-const ShelfCactus = () => (
-  <svg className="library-cactus" viewBox="0 0 88 132" role="img" aria-label="A small cactus in a modern planter">
-    <ellipse cx="44" cy="126" rx="25" ry="3" fill="hsl(var(--palette-deep-space) / 0.3)" />
-    <path className="library-cactus-body" d="M31 90V36c0-9 6-16 14-16s14 7 14 16v54H31Z" />
-    <path className="library-cactus-body" d="M32 62h-5v-9c0-6-4-10-9-10s-9 4-9 10v13c0 9 7 16 16 16h7V72h-7c-3 0-5-2-5-6V53c0-2 1-3 2-3s2 1 2 3v16h8V62Z" />
-    <path className="library-cactus-body" d="M56 50h6v-8c0-6 4-10 9-10s9 4 9 10v13c0 9-7 16-16 16h-8V61h8c3 0 5-2 5-6V42c0-2-1-3-2-3s-2 1-2 3v15h-9V50Z" />
-    <path className="library-cactus-rib" d="M39 31v51M47 29v55M54 36v44M17 48v13M72 39v14" />
-    <path className="library-cactus-shade" d="M45 20c8 0 14 7 14 16v54H45V20Z" opacity=".2" />
-    <path className="library-cactus-pot" d="M25 92h38l-4 30H29l-4-30Z" />
-    <rect className="library-cactus-rim" x="22" y="88" width="44" height="7" rx="2" />
-    <path d="M32 101h24" stroke="hsl(var(--palette-cloud) / 0.24)" strokeWidth="1.5" strokeLinecap="round" />
-  </svg>
-);
-
 const libraryNotes = [
   {
     book: "A Brief History of Time",
@@ -752,6 +738,11 @@ const Bookshelf = () => {
                       {/* Ultra-modern interactive 3D Cover-Flow architectural bookshelf */}
                       <div className="library-shelf-unit">
                         <div className="library-shelf-wall-glow" aria-hidden="true" />
+                        <div className="library-reading-spotlight" aria-hidden="true">
+                          <span className="library-spotlight-beam" />
+                          <span className="library-spotlight-rail" />
+                          <span className="library-spotlight-head" />
+                        </div>
                         <div
                           ref={shelfTrackRef}
                           className="library-volume-track library-shelf-track library-3d-scroll-track"
@@ -803,9 +794,6 @@ const Bookshelf = () => {
                               </button>
                             );
                           })}
-                          <div className="library-shelf-bookend hidden md:flex" aria-hidden="true">
-                            <ShelfCactus />
-                          </div>
                         </div>
 
                         {/* Beveled floating architectural shelf ledge with LED under-glow */}

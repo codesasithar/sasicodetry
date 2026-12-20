@@ -7430,17 +7430,94 @@ section[id] {
 /* Physical floating architectural shelf */
 .library-shelf-unit {
   position: relative;
+  isolation: isolate;
   margin-top: 0.35rem;
-  padding-top: 0.5rem;
+  padding: 1.25rem clamp(0.35rem, 1vw, 0.85rem) 0.55rem;
+  border: 1px solid hsl(28 36% 46% / 0.52);
+  border-radius: 0.95rem 0.95rem 0.7rem 0.7rem;
+  background:
+    repeating-linear-gradient(176deg, hsl(36 62% 74% / 0.045) 0 1px, transparent 1px 14px),
+    radial-gradient(ellipse at 50% 0%, hsl(31 68% 54% / 0.13), transparent 68%),
+    linear-gradient(108deg, hsl(25 39% 13%), hsl(27 43% 20%) 48%, hsl(24 38% 12%));
+  box-shadow:
+    inset 0 1px hsl(39 70% 78% / 0.18),
+    inset 0 0 0 4px hsl(24 42% 9% / 0.55),
+    0 1rem 2rem hsl(var(--background) / 0.44),
+    0 0 2.4rem hsl(34 67% 52% / 0.08);
   perspective: 1100px;
 }
 
 .library-shelf-wall-glow {
   position: absolute;
   inset: 0 6% 2.4rem;
+  z-index: 0;
   border-radius: 1rem;
-  background: radial-gradient(ellipse at 50% 100%, hsl(var(--primary) / 0.14), transparent 70%);
+  background: radial-gradient(ellipse at 50% 100%, hsl(35 83% 59% / 0.15), transparent 70%);
   pointer-events: none;
+}
+
+.library-reading-spotlight {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: clamp(7rem, 10vw, 9.5rem);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.library-spotlight-beam {
+  position: absolute;
+  top: 0.8rem;
+  left: clamp(1.5rem, 10%, 7rem);
+  width: clamp(13rem, 42vw, 29rem);
+  height: clamp(6.5rem, 9vw, 8.5rem);
+  clip-path: polygon(39% 0, 61% 0, 100% 100%, 0 100%);
+  background: linear-gradient(180deg, hsl(42 100% 76% / 0.3), hsl(37 93% 63% / 0.12) 48%, transparent 100%);
+  filter: blur(1px);
+  opacity: 0.86;
+  animation: library-spotlight-glow 4.8s ease-in-out infinite;
+}
+
+.library-spotlight-rail {
+  position: absolute;
+  top: 0.27rem;
+  left: clamp(3rem, 15%, 9rem);
+  width: 4.6rem;
+  height: 0.3rem;
+  border: 1px solid hsl(42 76% 75% / 0.46);
+  border-radius: 999px;
+  background: linear-gradient(180deg, hsl(35 26% 47%), hsl(25 27% 20%));
+  box-shadow: 0 0.25rem 0.55rem hsl(20 35% 5% / 0.45), 0 0 0.75rem hsl(39 89% 67% / 0.12);
+}
+
+.library-spotlight-head {
+  position: absolute;
+  top: 0.45rem;
+  left: clamp(5rem, 19%, 11rem);
+  width: 2rem;
+  height: 1rem;
+  border: 1px solid hsl(40 73% 70% / 0.36);
+  border-radius: 0.28rem 0.28rem 0.65rem 0.65rem;
+  background: linear-gradient(160deg, hsl(30 20% 47%), hsl(24 24% 18%) 62%);
+  box-shadow: 0 0.35rem 0.6rem hsl(20 42% 5% / 0.5);
+  transform: rotate(17deg);
+}
+
+.library-spotlight-head::after {
+  position: absolute;
+  right: 18%;
+  bottom: -0.12rem;
+  left: 18%;
+  height: 0.18rem;
+  border-radius: 0 0 999px 999px;
+  background: hsl(43 100% 82%);
+  box-shadow: 0 0 0.55rem hsl(40 100% 72% / 0.95), 0 0 1.3rem hsl(37 95% 61% / 0.58);
+  content: "";
+}
+
+@keyframes library-spotlight-glow {
+  0%, 100% { opacity: 0.76; }
+  50% { opacity: 1; }
 }
 
 .library-shelf-track {
@@ -7562,10 +7639,10 @@ section[id] {
   border-radius: 0.45rem 0.45rem 0 0;
   background: linear-gradient(
     180deg,
-    hsl(var(--foreground) / 0.12),
-    hsl(var(--card-hover) / 0.95)
+    hsl(33 52% 43%),
+    hsl(27 44% 27%)
   );
-  border-top: 1px solid hsl(var(--foreground) / 0.16);
+  border-top: 1px solid hsl(40 72% 73% / 0.38);
   transform: perspective(600px) rotateX(24deg);
   transform-origin: bottom center;
 }
@@ -7574,17 +7651,15 @@ section[id] {
   display: block;
   height: 0.85rem;
   border-radius: 0 0 0.55rem 0.55rem;
-  border: 1px solid hsl(var(--border) / 0.9);
-  border-top: 1px solid hsl(var(--foreground) / 0.18);
-  background: linear-gradient(
-    180deg,
-    hsl(var(--secondary) / 0.96),
-    hsl(var(--card) / 0.98) 65%,
-    hsl(var(--background) / 0.95)
-  );
+  border: 1px solid hsl(28 39% 17% / 0.92);
+  border-top: 1px solid hsl(39 61% 58% / 0.62);
+  background:
+    repeating-linear-gradient(2deg, hsl(36 57% 70% / 0.045) 0 1px, transparent 1px 8px),
+    linear-gradient(180deg, hsl(29 44% 31%), hsl(25 41% 20%) 66%, hsl(23 39% 14%));
   box-shadow:
     0 0.85rem 1.8rem -0.35rem hsl(var(--background) / 0.72),
-    inset 0 1px hsl(var(--foreground) / 0.12);
+    inset 0 1px hsl(39 77% 76% / 0.16),
+    inset 0 -0.18rem 0 hsl(23 44% 9% / 0.56);
 }
 
 .library-shelf-plank .library-shelf-progress {
@@ -7601,9 +7676,13 @@ section[id] {
   height: 0.9rem;
   margin: -0.2rem auto 0;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, hsl(var(--primary) / 0.32), transparent 72%);
+  background: radial-gradient(ellipse at center, hsl(37 92% 63% / 0.25), transparent 72%);
   filter: blur(8px);
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .library-spotlight-beam { animation: none; }
 }
 
 /* All-volumes Grid Shelf view */
