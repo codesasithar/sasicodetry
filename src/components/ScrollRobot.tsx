@@ -7,7 +7,6 @@ const SECTION_LABELS: Record<string, string> = {
   home: "INTRO",
   about: "ABOUT",
   projects: "PROJECTS",
-  builds: "BUILDS",
   writings: "WRITINGS",
   bookshelf: "LIBRARY",
   movies: "MOVIES",

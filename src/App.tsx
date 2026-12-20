@@ -2,8 +2,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Suspense, lazy, useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import BootLoader from "./components/BootLoader";
 import DiarySketches from "./components/DiarySketches";
 import LiquidGlassCursor from "./components/LiquidGlassCursor";
@@ -11,8 +11,6 @@ import PencilCursor from "./components/PencilCursor";
 import { DEFAULT_THEME_ID, normalizeThemeId, type ThemeId } from "@/lib/themes";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
-
-const Builds = lazy(() => import("./pages/Builds"));
 
 const queryClient = new QueryClient();
 
@@ -64,7 +62,7 @@ const App = () => {
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index isReady={booted} />} />
-            <Route path="/builds" element={<Suspense fallback={null}><Builds /></Suspense>} />
+            <Route path="/builds" element={<Navigate to="/#projects" replace />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

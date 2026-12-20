@@ -7,7 +7,6 @@ import {
   Cpu,
   Film,
   Flame,
-  FolderKanban,
   Gamepad2,
   Mail,
   Menu,
@@ -22,7 +21,6 @@ import ThemeSwitcher from "@/components/ThemeSwitcher";
 const navItems = [
   { id: "about", label: "About", icon: User },
   { id: "projects", label: "Projects", icon: Briefcase },
-  { id: "builds", label: "Builds", icon: FolderKanban },
   { id: "writings", label: "Writings", icon: PenTool },
   { id: "bookshelf", label: "Library", icon: BookOpen },
   { id: "movies", label: "Movies", icon: Film },
@@ -36,7 +34,6 @@ const SECTION_LABELS: Record<string, string> = {
   home: "Home",
   about: "About",
   projects: "Projects",
-  builds: "Builds",
   writings: "Writings",
   bookshelf: "Library",
   movies: "Movies",
@@ -67,9 +64,7 @@ const Navigation = () => {
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [metrics, setMetrics] = useState<ScrollMetrics>(INITIAL_METRICS);
-  const [activeSection, setActiveSection] = useState(() =>
-    location.pathname === "/builds" ? "builds" : location.hash.slice(1) || "home"
-  );
+  const [activeSection, setActiveSection] = useState(() => location.hash.slice(1) || "home");
   const [pillStyle, setPillStyle] = useState<{ left: number; width: number; visible: boolean }>({
     left: 0,
     width: 0,
@@ -83,10 +78,7 @@ const Navigation = () => {
   const scrollCancelRef = useRef<(() => void) | null>(null);
 
   const isActive = useCallback(
-    (id: string) =>
-      id === "builds"
-        ? location.pathname === "/builds"
-        : location.pathname === "/" && activeSection === id,
+    (id: string) => location.pathname === "/" && activeSection === id,
     [activeSection, location.pathname]
   );
 
@@ -162,10 +154,9 @@ const Navigation = () => {
       );
 
       if (location.pathname !== "/") {
-        const nextSection = location.pathname === "/builds" ? "builds" : "home";
-        if (activeSectionRef.current !== nextSection) {
-          activeSectionRef.current = nextSection;
-          setActiveSection(nextSection);
+        if (activeSectionRef.current !== "home") {
+          activeSectionRef.current = "home";
+          setActiveSection("home");
         }
         return;
       }
@@ -225,8 +216,7 @@ const Navigation = () => {
   const syncActivePill = useCallback(() => {
     const shell = linksShellRef.current;
     if (!shell) return;
-    const activeId = location.pathname === "/builds" ? "builds" : activeSection;
-    const chip = linkRefs.current[activeId];
+    const chip = linkRefs.current[activeSection];
     if (!chip) {
       setPillStyle((prev) => (prev.visible ? { ...prev, visible: false } : prev));
       return;
@@ -310,7 +300,7 @@ const Navigation = () => {
 
   useEffect(() => () => scrollCancelRef.current?.(), []);
 
-  // Hash navigation support (e.g. from /builds back to /#contact)
+  // Hash navigation support (e.g. redirects to /#projects or /#contact)
   useEffect(() => {
     if (location.pathname !== "/" || !location.hash) return;
     const sectionId = location.hash.slice(1);
@@ -323,11 +313,6 @@ const Navigation = () => {
     activeSectionRef.current = sectionId;
     setActiveSection(sectionId);
 
-    if (sectionId === "builds") {
-      navigate("/builds");
-      window.scrollTo({ top: 0, behavior: "auto" });
-      return;
-    }
     if (location.pathname !== "/") {
       navigate("/#" + sectionId);
       return;
