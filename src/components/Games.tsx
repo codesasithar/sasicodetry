@@ -472,7 +472,7 @@ const FILTER_OPTIONS: GameFilter[] = [
 
 const Games = () => {
   const [notesExpanded, setNotesExpanded] = useState(false);
-  const [viewMode, setViewMode] = useState<"shelf" | "gallery">("shelf");
+  const [viewMode, setViewMode] = useState<"shelf" | "gallery">("gallery");
   const [activeFilter, setActiveFilter] = useState<GameFilter>("All");
   const [activeIndex, setActiveIndex] = useState(0);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
