@@ -13,51 +13,51 @@ interface ScanYouScreenshot {
 const screenshots: ScanYouScreenshot[] = [
   {
     src: "/images/scanyou/anatomy-3d-body.png",
-    alt: "ScanYou Three.js PBR 3D Écorché and Organ Studio showing 128 anatomical structures, layer toggles, and Left Kidney clinical details",
-    label: "3D Écorché Studio",
-    tag: "Three.js PBR",
+    alt: "ScanYou interactive 3D full body model with 128 body parts, layer toggles, and organ details",
+    label: "3D Full Body",
+    tag: "128 Parts",
     caption:
-      "Full-body interactive 3D écorché & visceral organ studio with 128 BodyParts3D structures, layer toggles, and clinical structure details.",
+      "Interactive 3D full-body model with 128 organs and muscles, layer toggles, cutaway views, and tap-to-inspect details.",
   },
   {
     src: "/images/scanyou/scanai-auto.png",
-    alt: "ScanYou ScanAI Auto universal on-device dropzone over a Clinical White MRI backdrop with five Health Checks and five 3D Atlases",
+    alt: "ScanYou ScanAI Auto upload screen where users can drop a scan or report for private on-device checks",
     label: "ScanAI Auto",
-    tag: "Smart Intake",
+    tag: "Smart Upload",
     caption:
-      "Universal on-device intake supporting brain MRIs, chest X-rays, retinal photos, lab reports, and ICU vitals with Patient/Clinician mode switching.",
+      "Drop or snap a photo of a brain MRI, chest X-ray, eye scan, lab report, or vitals file—ScanAI figures it out right on your device.",
   },
   {
     src: "/images/scanyou/brain-3d-atlas.png",
-    alt: "ScanYou 3D Human Brain Atlas in Glass and Memory mode highlighting the Hippocampus with Cortex Opacity and Alzheimer's Stage Preview controls",
-    label: "3D Brain Atlas",
-    tag: "Neuroanatomy",
+    alt: "ScanYou 3D Brain model in glass view highlighting memory areas with stage preview controls",
+    label: "3D Brain",
+    tag: "Memory View",
     caption:
-      "Translucent Glass/Memory 3D neuroanatomy studio revealing the Hippocampus and limbic core alongside Alzheimer's stage progression previews.",
+      "See-through 3D brain model highlighting memory areas, with sliders to adjust outer layers and preview stage changes.",
   },
   {
     src: "/images/scanyou/eye-3d-atlas.png",
-    alt: "ScanYou 3D Human Eye Atlas in Sagittal Cut showing translucent sclera, extraocular muscles, DR Severity Preview, and Macula details",
-    label: "3D Eye Atlas",
-    tag: "Ophthalmology",
+    alt: "ScanYou 3D Eye cross-section model with outer layer slider and eye health stage preview",
+    label: "3D Eye",
+    tag: "Cross-Section",
     caption:
-      "Interactive 3D ophthalmology studio in Sagittal Cut with adjustable Sclera transparency, diabetic retinopathy severity stages, and macula inspection.",
+      "Interactive 3D eye cross-section with see-through controls, diabetic eye stage previews, and tap-to-learn labels.",
   },
   {
     src: "/images/scanyou/chest-xray-ai.png",
-    alt: "ScanYou Chest X-Ray Check studio with frontal radiograph upload alongside an on-device risk gauge, Patient and Clinician tabs, and Doctor-Ready PDF export",
-    label: "Chest X-Ray AI",
+    alt: "ScanYou Chest X-Ray check showing an uploaded X-ray, risk meter, Patient and Doctor tabs, and printable PDF export",
+    label: "Chest X-Ray Check",
     tag: "18 Patterns",
     caption:
-      "On-device frontal Chest X-Ray screening across 18 lung, heart, and pleural patterns with plain-language guidance, doctor questions, and PDF export.",
+      "Private Chest X-Ray check across 18 lung, heart, and chest patterns with simple explanations, doctor questions, and PDF export.",
   },
   {
     src: "/images/scanyou/care-plans.png",
-    alt: "ScanYou personalized Care Plans workspace with Patient and Clinician tabs, medical solution pathways, confirmation tests, and a doctor checklist",
+    alt: "ScanYou Care Plans screen showing simple next steps, suggested tests, daily habits, and a doctor checklist",
     label: "Care Plans",
-    tag: "Care Path",
+    tag: "Next Steps",
     caption:
-      "Personalized clinical care pathways combining suggested medical solutions, confirmation tests, daily care habits, red flags, and a doctor checklist.",
+      "Clear step-by-step care plans with possible next steps, follow-up tests, daily habits, warning signs, and a doctor checklist.",
   },
 ];
 
