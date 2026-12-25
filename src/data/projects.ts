@@ -35,14 +35,14 @@ export interface PortfolioProject {
 export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
   {
     id: "scanyou",
-    title: "ScanYou — On-Device Clinical AI Workspace",
+    title: "ScanYou — Private AI Health App",
     category: "AI/ML",
     description:
-      "Privacy-first medical AI research workspace running 5 on-device diagnostic studios locally in the browser via ONNX Runtime Web, paired with Three.js PBR 3D anatomy atlases, personalized Care Plans, and optional Firebase cloud sync.",
+      "A private AI health app that runs 5 medical check tools right in your browser, so your scans stay on your device. It also includes interactive 3D body models, simple care plans, and optional cloud sync.",
     highlights: [
-      "Runs 5 diagnostic AI studios 100% locally in WebAssembly with zero automatic file uploads: Brain MRI AI (Alzheimer's ensemble + CAM), Retinopathy Fundus AI (5-stage ICDR grading), CKD Kidney AI (CKD-EPI 2021 eGFR), Sepsis ICU AI (6-hour vitals trajectory), and Chest X-Ray AI (18 thoracic patterns + spatial attention heatmap).",
-      "Features interactive Three.js PBR 3D Human Anatomy studios (128-structure full-body écorché plus Brain, Eye, Kidney, and Heart & Lungs atlases) with layer toggles and condition localization.",
-      "Includes Patient/Clinician mode switching, personalized Care Plans with doctor checklists, Doctor-Ready PDF export, and optional Firebase Auth & Realtime Database sync across Android and desktop.",
+      "Runs 5 AI health checks directly on your device with no automatic file uploads: Brain MRI, Eye scan, Kidney health, Sepsis risk, and Chest X-Ray.",
+      "Includes interactive 3D models of the full body, brain, eye, kidney, and heart & lungs that you can explore layer by layer.",
+      "Offers simple Patient and Doctor views, easy-to-follow care plans, printable PDF reports for doctors, and optional cloud sync across phone and desktop.",
     ],
     technologies: ["ONNX Runtime Web", "WebAssembly", "Three.js", "Deep Learning", "Firebase", "JavaScript"],
     icon: ScanLine,
