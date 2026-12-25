@@ -1192,13 +1192,17 @@ const Bookshelf = () => {
                 : `Play NotebookLM audio summary for ${book.title}`
             }
           >
-            {isThisBookPlaying ? <Pause size={15} aria-hidden="true" /> : <Play size={15} className="translate-x-[1px]" aria-hidden="true" />}
+            {isThisBookPlaying ? (
+              <Pause size={22} className="fill-current" aria-hidden="true" />
+            ) : (
+              <Play size={22} className="translate-x-[1.5px] fill-current" aria-hidden="true" />
+            )}
           </button>
 
           <div className="library-nlm-meta">
             <div className="library-nlm-badge-row">
               <span className="library-nlm-badge">
-                <Headphones size={11} aria-hidden="true" />
+                <Headphones size={15} aria-hidden="true" />
                 <span>NotebookLM Audio Summary</span>
               </span>
               <span className="library-nlm-wave" aria-hidden="true">
@@ -1229,7 +1233,7 @@ const Bookshelf = () => {
               aria-label={isAudioMuted ? "Unmute audio summary" : "Mute audio summary"}
               title={isAudioMuted ? "Unmute" : "Mute"}
             >
-              {isAudioMuted ? <VolumeX size={13} aria-hidden="true" /> : <Volume2 size={13} aria-hidden="true" />}
+              {isAudioMuted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
             </button>
           </div>
         </div>
