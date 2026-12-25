@@ -155,9 +155,26 @@ const Projects = () => {
                   <h3 className="project-note-title mb-2.5 text-xl font-bold leading-snug">
                     {project.title}
                   </h3>
-                  <p className="project-note-desc mb-4 text-sm leading-relaxed sm:text-[0.95rem]">
+                  <p className="project-note-desc mb-3.5 text-sm leading-relaxed sm:text-[0.95rem]">
                     {project.description}
                   </p>
+                  {project.cardFeatures && project.cardFeatures.length > 0 && (
+                    <ul className="project-note-features mb-4 space-y-2 text-[0.82rem] leading-snug sm:text-[0.85rem]">
+                      {project.cardFeatures.map((feature) => (
+                        <li key={feature.title} className="flex items-start gap-2">
+                          <span className="project-note-bullet mt-1 shrink-0 text-[10px]" aria-hidden="true">
+                            ●
+                          </span>
+                          <span>
+                            <strong className="project-note-feature-title font-bold">
+                              {feature.title}:
+                            </strong>{" "}
+                            {feature.detail}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   {project.media === "scanyou-gallery" && <ScanYouGallery />}
                   {project.media === "excelpro-gallery" && <ExcelProGallery />}
                   {project.media === "boys-video" && <GameProjectVideo />}
@@ -253,20 +270,48 @@ const Projects = () => {
             </DialogHeader>
 
             <div className="space-y-5 pt-2">
-              {selectedProject.highlights.length > 0 && (
-                <div>
-                  <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                    Key Highlights
-                  </h4>
-                  <ul className="space-y-2 text-sm leading-relaxed text-muted-foreground">
-                    {selectedProject.highlights.map((highlight) => (
-                      <li key={highlight} className="flex items-start gap-2.5">
-                        <span className="mt-1 text-primary" aria-hidden="true">▸</span>
-                        <span>{highlight}</span>
-                      </li>
-                    ))}
-                  </ul>
+              {selectedProject.featureSections && selectedProject.featureSections.length > 0 ? (
+                <div className="space-y-4">
+                  {selectedProject.featureSections.map((section) => (
+                    <div
+                      key={section.heading}
+                      className="rounded-xl border border-border/70 bg-secondary/35 p-4"
+                    >
+                      <h4 className="mb-2.5 text-xs font-bold uppercase tracking-[0.12em] text-primary">
+                        {section.heading}
+                      </h4>
+                      <ul className="space-y-2 text-sm leading-relaxed text-muted-foreground">
+                        {section.items.map((item) => (
+                          <li key={item.title} className="flex items-start gap-2.5">
+                            <span className="mt-1 shrink-0 text-primary" aria-hidden="true">
+                              ▸
+                            </span>
+                            <span>
+                              <strong className="font-semibold text-foreground">{item.title}:</strong>{" "}
+                              {item.detail}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </div>
+              ) : (
+                selectedProject.highlights.length > 0 && (
+                  <div>
+                    <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      Key Highlights
+                    </h4>
+                    <ul className="space-y-2 text-sm leading-relaxed text-muted-foreground">
+                      {selectedProject.highlights.map((highlight) => (
+                        <li key={highlight} className="flex items-start gap-2.5">
+                          <span className="mt-1 text-primary" aria-hidden="true">▸</span>
+                          <span>{highlight}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
               )}
 
               {selectedProject.media === "scanyou-gallery" && <ScanYouGallery compact={false} />}

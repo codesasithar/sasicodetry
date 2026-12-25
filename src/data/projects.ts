@@ -19,11 +19,23 @@ export type ProjectId =
 
 export type ProjectCategory = "AI/ML" | "Backend" | "Mobile" | "AR/VR" | "Gaming";
 
+export interface ProjectFeaturePoint {
+  title: string;
+  detail: string;
+}
+
+export interface ProjectFeatureSection {
+  heading: string;
+  items: ProjectFeaturePoint[];
+}
+
 export interface PortfolioProject {
   id: ProjectId;
   title: string;
   category: ProjectCategory;
   description: string;
+  cardFeatures?: ProjectFeaturePoint[];
+  featureSections?: ProjectFeatureSection[];
   highlights: string[];
   technologies: string[];
   icon: LucideIcon;
@@ -38,7 +50,151 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     title: "ScanYou — Private AI Health App",
     category: "AI/ML",
     description:
-      "A private AI health app that runs 6 medical check tools right in your browser, so your scans stay on your device. It also includes 6 interactive 3D body models, smart scan upload, 7-day diet plans, care plans, and medical summaries.",
+      "A private AI health app that runs right in your browser so your medical scans and reports stay on your device.",
+    cardFeatures: [
+      {
+        title: "100% Private & Guest-Ready",
+        detail:
+          "All AI checks, lab scanning, and 3D views run locally in your browser with zero automatic uploads—works right away without signing in.",
+      },
+      {
+        title: "6 AI Health Checks",
+        detail:
+          "Brain MRI (Alzheimer's signs), Eye Scan (diabetic eye changes), Kidney Health (8 lab values), Vitals & Infection (6-hour sepsis watch), Chest X-Ray (18 lung & heart patterns), and Diabetes Early Check (built-in lab report OCR scanner, blood sugar meters & spike charts).",
+      },
+      {
+        title: "Smart ScanAI Auto Upload",
+        detail:
+          "Drop a scan, PDF, lab file, or snap a photo on your phone—ScanAI detects the file type, checks image clarity, and opens the right check and 3D view.",
+      },
+      {
+        title: "6 Interactive 3D Body Models",
+        detail:
+          "Rotate and inspect Full 3D Body (128 parts & 8 layers), Brain, Eye, Kidney, Heart & Lungs, and Lungs with cutaway sliders, stage previews, and report-to-3D highlighting.",
+      },
+      {
+        title: "7-Day Diet Plan & Timetable",
+        detail:
+          "Custom Monday–Sunday meal schedules across 6 health goals and 8 regional cuisines, with diet/allergy filters, easy food swaps, and weekly grocery lists.",
+      },
+      {
+        title: "Step-by-Step Care Plans",
+        detail:
+          "Clear next steps after any check: suggested treatments, follow-up tests, daily care habits, warning signs (red flags), and questions for your doctor.",
+      },
+      {
+        title: "Medical Summary & Saved Records",
+        detail:
+          "Combines saved checks into one organized health summary filtered by body system or date, alongside a private vault for past reports and notes.",
+      },
+      {
+        title: "Patient/Doctor Views, Exports & Sync",
+        detail:
+          "Switch between Easy-to-Read and Doctor wording, export printable Doctor-Ready PDFs or JSON files, pick from 4 light/dark themes, and optionally sync across devices.",
+      },
+    ],
+    featureSections: [
+      {
+        heading: "6 Private AI Health Checks (Run on Your Device)",
+        items: [
+          {
+            title: "Brain MRI Check",
+            detail:
+              "Screens 2D brain MRI scans for early Alzheimer's signs, highlights key focus areas with heatmaps, and maps findings directly onto the 3D brain.",
+          },
+          {
+            title: "Eye Scan Check",
+            detail:
+              "Checks retinal eye photos for diabetic eye changes (retinopathy stages), shows visual heatmaps, and links findings to the 3D eye.",
+          },
+          {
+            title: "Kidney Health Check",
+            detail:
+              "Estimates kidney function from 8 standard lab values (such as creatinine, blood sugar, albumin, and blood pressure) and shows key drivers in 3D.",
+          },
+          {
+            title: "Vitals & Infection Check",
+            detail:
+              "Reviews 6-hour hourly vitals (uploaded or typed in) to watch for early sepsis risk alongside an interactive 3D Heart & Lungs view.",
+          },
+          {
+            title: "Chest X-Ray Check",
+            detail:
+              "Screens frontal chest X-rays across 18 lung, heart, and chest patterns with heatmaps, plain-language guidance, and doctor visit questions.",
+          },
+          {
+            title: "Diabetes Early Check & Care",
+            detail:
+              "Checks prediabetes, hidden insulin resistance, and diabetes ranges using built-in on-device lab report scanning (OCR for photos/PDFs), color-coded blood sugar meters, post-meal spike charts, symptom chips, and simple habit & medicine guides.",
+          },
+        ],
+      },
+      {
+        heading: "6 Interactive 3D Body & Organ Models",
+        items: [
+          {
+            title: "Full 3D Body (128 Parts)",
+            detail:
+              "Switch between skin, muscle, and organ views, toggle 8 body layers, open a cutaway window, or explode parts to tap and inspect any structure.",
+          },
+          {
+            title: "5 Dedicated Organ Studios",
+            detail:
+              "Explore detailed 3D models of the Brain (18 parts), Eye (14 parts), Kidney (12 parts), Heart & Lungs (12 parts), and standalone Lungs (6 parts) with see-through sliders and condition stage previews.",
+          },
+          {
+            title: "Locate Findings in 3D",
+            detail:
+              "Upload a scan or paste doctor notes inside any 3D viewer to automatically highlight the matching organ or region in 3D.",
+          },
+        ],
+      },
+      {
+        heading: "Smart Intake, Diet Plans & Care Guidance",
+        items: [
+          {
+            title: "ScanAI Auto Smart Upload",
+            detail:
+              "Drag and drop images, PDFs, lab files, or DICOM scans—or take a photo on mobile—and let ScanAI auto-identify the file, check image sharpness/lighting, and open the right studio.",
+          },
+          {
+            title: "7-Day Diet Plan & Timetable",
+            detail:
+              "Interactive Monday–Sunday meal planner customizable across 6 health goals, 8 regional cuisines (South Indian, North Indian, Mediterranean, Asian, and more), Veg/Non-Veg/Vegan choices, calorie targets, and allergy or low-salt filters—with food swaps, grocery sticky notes, and PDF/JSON export.",
+          },
+          {
+            title: "Personalized Care Plans",
+            detail:
+              "Turns check results into clear tabs for Treatments, Confirmation Tests, Daily Care, Warning Signs (Red Flags), and a copyable Doctor Checklist.",
+          },
+          {
+            title: "Medical Summary & My Records",
+            detail:
+              "Brings saved checks together into one timeline summary filterable by body system and timeframe, with editable patient history and a private records vault.",
+          },
+        ],
+      },
+      {
+        heading: "Ease of Use, Privacy & Exports",
+        items: [
+          {
+            title: "Patient & Doctor View Toggle",
+            detail:
+              "Switch any result or summary between simple Easy-to-Read explanations and clinical terminology for doctors.",
+          },
+          {
+            title: "Doctor-Ready PDF & JSON Export",
+            detail:
+              "Download clean printable PDFs to bring to appointments, copy summaries in one click, or export structured JSON data.",
+          },
+          {
+            title: "Guest Mode, 4 Themes & Optional Sync",
+            detail:
+              "Try everything privately without signing in, pick from 4 light and dark themes, follow the built-in workspace tour and guide, or sign in to sync saved records across devices.",
+          },
+        ],
+      },
+    ],
     highlights: [
       "Runs 6 AI health checks locally on your device with no automatic uploads: Brain MRI, Eye scan, Kidney labs, Vitals & infection check, Chest X-Ray (18 patterns), and Diabetes early check with built-in lab report scanning.",
       "Smart ScanAI Auto lets you drop a scan, PDF, or lab photo—or take a photo on your phone—and automatically opens the right health check and 3D view.",
